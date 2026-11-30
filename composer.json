@@ -37,7 +37,9 @@
     "rector/rector": "^2.7",
     "symplify/easy-coding-standard": "^13.3",
     "tomasvotruba/type-coverage": "^2.2.0|^2.3",
-    "tracy/tracy": "^2.12"
+    "tracy/tracy": "^2.12",
+    "ext-dom": "*",
+    "ext-mbstring": "*"
   },
   "suggest": {
     "latte/latte": "To render templates in broadcasts and use the {mercure()} and {mercureJWTToken()} functions",
