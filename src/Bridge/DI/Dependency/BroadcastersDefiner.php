@@ -96,7 +96,7 @@ final readonly class BroadcastersDefiner
     /**
      * @param array<string, ServiceDefinition> $broadcasterDefinitions
      */
-    public function postLoad(array $broadcasterDefinitions): void
+    public function postDefineLoad(array $broadcasterDefinitions): void
     {
         $this->builder->addDefinition('latte.templatePathResolver')
             ->setType(TemplatePathResolver::class)
