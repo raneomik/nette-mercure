@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Raneomik\NetteMercure\Bridge\DI\Dependency;
 
 use Nette\DI\ContainerBuilder;
-use Nette\DI\Definitions\ServiceDefinition;
 use Nette\Http\Request;
 use Nette\Http\Response;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
@@ -29,12 +28,7 @@ final readonly class SubscribersDefiner
 
     public function defineSubscriptionComponents(): void
     {
-        /** @var false|ServiceDefinition $appDef */
-        $appDef = $this->builder->hasDefinition('application.application')
-            ? $this->builder->getDefinition('application.application')
-            : false;
-
-        if (false === $appDef) {
+        if (! $this->builder->hasDefinition('application.application')) {
             return;
         }
 
@@ -68,7 +62,7 @@ final readonly class SubscribersDefiner
             ->setAutowired()
         ;
 
-        $discoveryDef = $this->builder->addDefinition($this->extension->prefix('discovery'))
+        $this->builder->addDefinition($this->extension->prefix('discovery'))
             ->setType(Discovery::class)
             ->setCreator(Discovery::class)
             ->setArguments([
@@ -90,10 +84,5 @@ final readonly class SubscribersDefiner
             ])
             ->setAutowired()
         ;
-
-        $appDef->addSetup('?->onRequest[] = fn() => ?->addLinkFromCurrentRequest()', [
-            '@self',
-            $discoveryDef,
-        ]);
     }
 }
