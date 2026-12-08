@@ -22,6 +22,8 @@
     "web-token/jwt-library": "^4.2"
   },
   "require-dev": {
+    "ext-dom": "*",
+    "ext-mbstring": "*",
     "contributte/translation": "^2.0",
     "infection/infection": "^0.35.8",
     "latte/latte": "^3.1",
@@ -37,9 +39,7 @@
     "rector/rector": "^2.7",
     "symplify/easy-coding-standard": "^13.3",
     "tomasvotruba/type-coverage": "^2.2.0|^2.3",
-    "tracy/tracy": "^2.12",
-    "ext-dom": "*",
-    "ext-mbstring": "*"
+    "tracy/tracy": "^2.12"
   },
   "suggest": {
     "latte/latte": "To render templates in broadcasts and use the {mercure()} and {mercureJWTToken()} functions",
@@ -83,8 +83,14 @@
       "@ci",
       "@infection"
     ],
-    "rector": "vendor/bin/rector",
-    "ecs": "vendor/bin/ecs check --fix",
+    "rector": "vendor/bin/rector --dry-run",
+    "rector-fix": "vendor/bin/rector",
+    "ecs": "vendor/bin/ecs check",
+    "ecs-fix": "vendor/bin/ecs check --fix",
+    "fix": [
+      "@rector-fix",
+      "@ecs-fix"
+    ],
     "phpstan": "vendor/bin/phpstan analyse",
     "test": "vendor/bin/tester tests -s",
     "test-coverage": "vendor/bin/tester -s --coverage tests/reports/coverage.xml --coverage-src src -o junit:tests/reports/junit.xml tests",
