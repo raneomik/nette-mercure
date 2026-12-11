@@ -8,7 +8,7 @@ use Latte\Extension;
 use Raneomik\NetteMercure\Bridge\Latte\Function\Mercure;
 use Raneomik\NetteMercure\Bridge\Latte\Function\MercureJWTToken;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
+use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
 
 final class MercureExtension extends Extension
 {
@@ -17,7 +17,7 @@ final class MercureExtension extends Extension
     private readonly MercureJWTToken $JWTTokenFunction;
 
     public function __construct(
-        JWTProviderInterface $jwtProvider,
+        JWTProvider $jwtProvider,
         \Closure $broadcastersLoader,
         ?TopicLocalizer $topicLocalizer = null,
     ) {

@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace Tests\Fixtures\Dummies\Core\Subscribe;
 
 use Raneomik\NetteMercure\Bridge\Utils\GrantTopicNormalizer;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
+use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
 use Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Tests\Fixtures\Dummies\Core\DummyJwtFactory;
 
-final readonly class DummyJwtProvider implements JWTProviderInterface
+final readonly class DummyJwtProvider implements JWTProvider
 {
     public function __construct(
         private TokenFactoryInterface $tokenFactory = new DummyJwtFactory('test-provider-token'),
     ) {
     }
 
-    public function provide(?string $hubName = null, array|string $subscribedTopics = [], array $additionalClaims = []): JWTToken
+    public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): JWTToken
     {
         return new JWTToken(
             token: $this->tokenFactory->create(

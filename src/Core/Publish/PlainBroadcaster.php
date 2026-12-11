@@ -5,49 +5,31 @@ declare(strict_types=1);
 namespace Raneomik\NetteMercure\Core\Publish;
 
 use Nette\Utils\Json;
-use Raneomik\NetteMercure\BroadcasterInterface;
-use Raneomik\NetteMercure\Core\Publish\Latte\TurboStreamAction;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
-final class PlainBroadcaster implements BroadcasterInterface
+final class PlainBroadcaster implements HubBroadcaster
 {
     /**
-     * @var array{
-     *     topics?: string|string[],
-     *     private?: bool,
-     *     hub?: string,
-     *     template?: string,
-     *     rendered_data?: string,
-     *     action?: string|TurboStreamAction,
-     *     sse_id?: string,
-     *     sse_type?: string,
-     *     sse_retry?: int,
-     *     locale?: string,
-     * } $resolvedOptions
+     * @var array<string, mixed>
      */
-    private array $resolvedOptions = [];
+    private array $lastOptions = [];
 
     public function __construct(
         private readonly HubInterface $hub,
     ) {
     }
 
-    public function broadcasterHub(): HubInterface
+    #[\Override]
+    public function hub(): HubInterface
     {
         return $this->hub;
     }
 
     #[\Override]
-    public function broadcasterUrl(): string
+    public function lastOptions(): array
     {
-        return $this->hub->getPublicUrl();
-    }
-
-    #[\Override]
-    public function broadcastOptions(): array
-    {
-        return $this->resolvedOptions;
+        return $this->lastOptions;
     }
 
     #[\Override]
@@ -70,7 +52,7 @@ final class PlainBroadcaster implements BroadcasterInterface
             $options['sse_retry'] ?? null,
         );
 
-        $this->resolvedOptions = $options + [
+        $this->lastOptions = $options + [
             'rendered_data' => $data,
         ];
 

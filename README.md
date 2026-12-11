@@ -40,7 +40,7 @@ Register the extension and configure the hub:
 
 ```neon
 extensions:
-	mercure: Raneomik\NetteMercure\Bridge\DI\MercureExtension(%debugMode%)
+	mercure: Raneomik\NetteMercure\Bridge\DI\MercureExtension
 
 mercure:
 	url: 'https://example.com/.well-known/mercure'
@@ -51,12 +51,12 @@ mercure:
 Publish:
 
 ```php
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Broadcaster;
 
 final class SomeService
 {
 	public function __construct(
-		private BroadcasterInterface $broadcaster,
+		private Broadcaster $broadcaster,
 	) {
 	}
 

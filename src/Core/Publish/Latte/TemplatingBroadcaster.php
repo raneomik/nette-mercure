@@ -8,17 +8,13 @@ use Latte\Attributes\TemplateFilter;
 use Latte\Attributes\TemplateFunction;
 use Latte\Engine;
 use Nette\Application\LinkGenerator;
-use Raneomik\NetteMercure\BroadcasterInterface;
-use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
+use Raneomik\NetteMercure\Core\Publish\HubBroadcaster;
 use Symfony\Component\Mercure\HubInterface;
 
-final readonly class TemplatingBroadcaster implements BroadcasterInterface
+final readonly class TemplatingBroadcaster implements HubBroadcaster
 {
-    /**
-     * @param PlainBroadcaster $decorated
-     */
     public function __construct(
-        private BroadcasterInterface $decorated,
+        private HubBroadcaster $decorated,
         private TemplatePathResolver $templatePathResolver,
         private Engine $latte,
         ?LinkGenerator $linkGenerator = null,
@@ -33,21 +29,15 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
     }
 
     #[\Override]
-    public function broadcasterHub(): HubInterface
+    public function hub(): HubInterface
     {
-        return $this->decorated->broadcasterHub();
+        return $this->decorated->hub();
     }
 
     #[\Override]
-    public function broadcasterUrl(): string
+    public function lastOptions(): array
     {
-        return $this->decorated->broadcasterUrl();
-    }
-
-    #[\Override]
-    public function broadcastOptions(): array
-    {
-        return $this->decorated->broadcastOptions();
+        return $this->decorated->lastOptions();
     }
 
     #[\Override]
@@ -57,8 +47,6 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
         array $options = [],
         ?string $template = null,
     ): string {
-        $template ??= $options['template'] ?? null;
-
         if (null === $template) {
             return $this->decorated->broadcast($topics, $data, $options);
         }

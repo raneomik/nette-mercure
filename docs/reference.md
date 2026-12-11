@@ -22,15 +22,16 @@ One hub, or [several named hubs](guides.md#configure-several-hubs) with the same
 | `jwt.claims.additional` | `[]` | any other claim |
 | `jwt.lifetime` | `0` | seconds; `0`: `session.cookie_lifetime`, or 3600; `null`: non expiring. Same value for the publisher token, the subscriber tokens and the cookie |
 | `autoDiscovery` | `false` | adds the `Link` header for [hub discovery](https://mercure.rocks/spec#discovery) |
-| `debugger` | `%debugMode%` | Tracy panel and `_debug/mercure` announcements; follows `MercureExtension(%debugMode%)` |
+| `debugger` | `%debugMode%` | Tracy panel and `_debug/mercure` announcements |
 | `localized` | `true` | see [Localization](#localization); `false` opts the hub out |
+| `topics` | – | topics a visitor may subscribe to (`room/*`): declares a `TopicAuthorizer` ([discovery](guides.md#subscribe-using-discovery)); the lists of all hubs add up |
 
 `secret`, `passphrase`, the URLs, `lifetime` and the claims accept
 [dynamic parameters](https://doc.nette.org/en/bootstrap#toc-dynamic-parameters).
 
 ## PHP
 
-### `Raneomik\NetteMercure\BroadcasterInterface`
+### `Raneomik\NetteMercure\Broadcaster`
 
 ```php
 public function broadcast(
@@ -43,7 +44,7 @@ public function broadcast(
 
 | Option | Description |
 |--------|-------------|
-| `hub` | name of the hub to publish to (default: the first one) |
+| `hub` | name of the hub to publish to, `*` for every hub (default: the first one) |
 | `private` | private update |
 | `action` | `TurboStreamAction`, block of the template to render |
 | `target` | passed to the template as `$target` |
@@ -55,10 +56,10 @@ public function broadcast(
 
 `Before`, `Prepend`, `After`, `Append`, `Replace`, `Update`, `Refresh`, `Remove`.
 
-### `Raneomik\NetteMercure\SubscriberInterface`
+### `Raneomik\NetteMercure\Subscriber`
 
 ```php
-public function subscribe(array|string $topics, ?string $hubName = null, array $extraClaims = [], ?string $locale = null): SubscriptionData;
+public function subscribe(array|string $topics, ?string $hub = null, array $extraClaims = [], ?string $locale = null): SubscriptionData;
 ```
 
 `$locale`: with a translator, the locale to subscribe in (default: the current one).
@@ -66,7 +67,7 @@ public function subscribe(array|string $topics, ?string $hubName = null, array $
 `SubscriptionData`: `jwt` (`token`, `ttl`, `extraClaims`), `hubUrl`, `subscribeUrl` (hub URL with the `match` (1.0) or
 `topic` (legacy) query, ready for `EventSource`).
 
-### `Raneomik\NetteMercure\Core\Subscribe\AuthorizationInterface`
+### `Raneomik\NetteMercure\Core\Subscribe\Authorization`
 
 ```php
 public function setCookie(array|string $grants = [], array $additionalClaims = [], ?string $hub = null): void;
@@ -86,11 +87,14 @@ with the legacy one.
 ## Localization
 
 Active with [contributte/translation](https://github.com/contributte/translation), or a service implementing
-`Raneomik\NetteMercure\Core\Localization\LocaleSwitcherInterface`, on every hub but those with `localized: false`.
+`Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher` (raneomik/nette-realtime-contracts), on every hub but those with `localized: false`.
 See [Broadcast in every locale](guides.md#broadcast-in-every-locale).
 
 - A templated publication is rendered once per locale, on the topics suffixed with it.
 - An untemplated publication is published once, on the topics of every locale.
+- `PerLocale` values in the data (top-level or nested in arrays) are replaced, before each rendering, by their value in
+  its locale; in an untemplated publication they fail with a `BroadcastException`, on a hub that is not localized
+  they are left as they are. See [Localize links and computed values](guides.md#localize-links-and-computed-values).
 - Only `exact` and `urlpattern` topics are suffixed: `*` and other matcher types are kept as they are.
 - Restricted `jwt.publish` grants must allow the localized topics (`room/{id}/{locale}`).
 - `broadcast()` returns the id of the publication in the current locale.

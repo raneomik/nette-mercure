@@ -6,12 +6,12 @@ namespace Raneomik\NetteMercure\Bridge\Latte\Function;
 
 use Raneomik\NetteMercure\Bridge\Utils\GrantTopicNormalizer;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
+use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
 
 final readonly class MercureJWTToken
 {
     private function __construct(
-        private JWTProviderInterface $jwtProvider,
+        private JWTProvider $jwtProvider,
         private ?TopicLocalizer $topicLocalizer = null,
     ) {
     }
@@ -34,7 +34,7 @@ final readonly class MercureJWTToken
             ->token;
     }
 
-    public static function build(JWTProviderInterface $jwtProvider, ?TopicLocalizer $topicLocalizer = null): self
+    public static function build(JWTProvider $jwtProvider, ?TopicLocalizer $topicLocalizer = null): self
     {
         return new self($jwtProvider, $topicLocalizer);
     }

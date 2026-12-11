@@ -4,42 +4,31 @@ declare(strict_types=1);
 
 namespace Raneomik\NetteMercure\Core\Publish;
 
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Broadcaster;
 use Raneomik\NetteMercure\Exception\BroadcastException;
 use Symfony\Component\Mercure\HubInterface;
 
 /**
- * @implements \IteratorAggregate<string, BroadcasterInterface>
- * @implements \ArrayAccess<string, BroadcasterInterface>
+ * @implements \IteratorAggregate<string, HubBroadcaster>
+ * @implements \ArrayAccess<string, HubBroadcaster>
  */
-final readonly class Broadcasters implements BroadcasterInterface, \ArrayAccess, \IteratorAggregate
+final readonly class Broadcasters implements Broadcaster, \ArrayAccess, \IteratorAggregate
 {
     /**
-     * @param array<string, BroadcasterInterface> $broadcasters
+     * @param array<string, HubBroadcaster> $broadcasters
      */
     public function __construct(
         private iterable $broadcasters,
     ) {
     }
 
-    public function broadcasterHub(?string $hub = null): HubInterface
+    /**
+     * The hub of that name, the first one by default.
+     */
+    public function hub(?string $name = null): HubInterface
     {
-        return $this->pick($hub)
-            ->broadcasterHub();
-    }
-
-    #[\Override]
-    public function broadcasterUrl(?string $hub = null): string
-    {
-        return $this->pick($hub)
-            ->broadcasterUrl();
-    }
-
-    #[\Override]
-    public function broadcastOptions(?string $hub = null): array
-    {
-        return $this->pick($hub)
-            ->broadcastOptions();
+        return (null === $name ? $this->first() : $this->getHub($name))
+            ->hub();
     }
 
     #[\Override]
@@ -48,18 +37,11 @@ final readonly class Broadcasters implements BroadcasterInterface, \ArrayAccess,
         array|object|string $data,
         array $options = [],
         ?string $template = null,
-        bool $toAll = false,
     ): string {
-        $hub = $options['hub'] ?? false;
+        $hub = $options['hub'] ?? null;
 
-        if ($hub) {
-            return $this->getHub($hub)
-                ->broadcast($topics, $data, $options, $template)
-            ;
-        }
-
-        if (false === $toAll) {
-            return $this->first()
+        if ('*' !== $hub) {
+            return (null === $hub ? $this->first() : $this->getHub($hub))
                 ->broadcast($topics, $data, $options, $template)
             ;
         }
@@ -77,7 +59,7 @@ final readonly class Broadcasters implements BroadcasterInterface, \ArrayAccess,
         return \count($this->broadcasters);
     }
 
-    public function first(): BroadcasterInterface
+    public function first(): HubBroadcaster
     {
         foreach ($this->broadcasters as $broadcaster) {
             return $broadcaster;
@@ -86,7 +68,7 @@ final readonly class Broadcasters implements BroadcasterInterface, \ArrayAccess,
         throw new BroadcastException('No broadcaster defined.');
     }
 
-    public function offsetGet(mixed $offset): BroadcasterInterface
+    public function offsetGet(mixed $offset): HubBroadcaster
     {
         return $this->broadcasters[$offset] ?? $this->first();
     }
@@ -106,15 +88,7 @@ final readonly class Broadcasters implements BroadcasterInterface, \ArrayAccess,
         throw new \LogicException('Cannot modify readonly collection.');
     }
 
-    /**
-     * Stateless on purpose: the service is shared by every request of a worker.
-     */
-    private function pick(?string $hub): BroadcasterInterface
-    {
-        return null === $hub ? $this->first() : $this->getHub($hub);
-    }
-
-    private function getHub(string $name): BroadcasterInterface
+    private function getHub(string $name): HubBroadcaster
     {
         if (false === $this->offsetExists($name)) {
             throw new BroadcastException(\sprintf('The hub "%s" is not defined.', $name));

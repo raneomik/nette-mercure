@@ -6,7 +6,7 @@ namespace Tests\Fixtures\Dummies\App\Presentation\Subscribe;
 
 use Nette;
 use Nette\Application\Attributes\Parameter;
-use Raneomik\NetteMercure\SubscriberInterface;
+use Raneomik\NetteMercure\Subscriber;
 
 /**
  * @testCase
@@ -23,7 +23,7 @@ final class SubscribePresenter extends Nette\Application\UI\Presenter
     public array|string $topics = ['*'];
 
     public function __construct(
-        private readonly SubscriberInterface $subscriber,
+        private readonly Subscriber $subscriber,
     ) {
     }
 

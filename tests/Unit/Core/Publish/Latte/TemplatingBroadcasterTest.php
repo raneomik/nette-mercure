@@ -75,20 +75,6 @@ final class TemplatingBroadcasterTest extends TestCase
             ],
         ];
 
-        yield 'template from options' => [
-            'data' => [
-                'data' => 'Hello Mercure!',
-            ],
-            'options' => [
-                'template' => 'example.latte',
-            ],
-            'template' => null,
-            'expected' => [
-                'data' => "Hello Mercure!\n",
-                'topics' => ['test'],
-            ],
-        ];
-
         yield 'json template' => [
             'data' => [
                 'id' => '1',
@@ -181,19 +167,19 @@ final class TemplatingBroadcasterTest extends TestCase
         $this->broadcaster->broadcast('test', 'test');
         Assert::same([
             'rendered_data' => 'test',
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
 
         $this->broadcaster->broadcast('test', [
             'data' => 'Hello Mercure!',
         ], template: 'example.latte');
 
         Assert::same(self::TEMPLATES, $this->templatePathResolver->basePath());
-        Assert::same($this->broadcasterHub, $this->broadcaster->broadcasterHub());
-        Assert::same('http://example.com/hub', $this->broadcaster->broadcasterUrl());
+        Assert::same($this->broadcasterHub, $this->broadcaster->hub());
+        Assert::same('http://example.com/hub', $this->broadcaster->hub()->getPublicUrl());
         Assert::same([
             'template' => $this->templatePathResolver->resolvedDir() . '/example.latte',
             'rendered_data' => 'Hello Mercure!' . PHP_EOL,
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
     }
 }
 

@@ -53,11 +53,11 @@ final class TraceableBroadcasterTest extends TestCase
             ),
         );
 
-        Assert::same($this->broadcasterHub, $this->debugBroadcaster->broadcasterHub());
-        Assert::same('http://example.com/hub', $this->debugBroadcaster->broadcasterUrl());
+        Assert::same($this->broadcasterHub, $this->debugBroadcaster->hub());
+        Assert::same('http://example.com/hub', $this->debugBroadcaster->hub()->getPublicUrl());
         Assert::same([
             'rendered_data' => 'Hello, World!',
-        ], $this->debugBroadcaster->broadcastOptions());
+        ], $this->debugBroadcaster->lastOptions());
 
         Assert::same(
             $firstMessageMemory = $this->metrics->getMemory($this->debugBroadcaster::class),
@@ -223,13 +223,12 @@ final class TraceableBroadcasterTest extends TestCase
         $broadcaster = new TraceableBroadcaster(new PlainBroadcaster(MockHubFactory::create()), new Metrics());
 
         $broadcaster->broadcast('argument', 'ignored', [
-            'topics' => ['resolved'],
             'template' => 'resolved.latte',
             'rendered_data' => 'abc',
         ], template: 'argument.latte');
 
         $data = $broadcaster->broadcastData()[0];
-        Assert::same(['resolved'], $data->topics);
+        Assert::same(['argument'], $data->topics);
         Assert::same('resolved.latte', $data->template());
         Assert::same(3.0, $data->size, 'the size of what was rendered, not of the raw data');
     }

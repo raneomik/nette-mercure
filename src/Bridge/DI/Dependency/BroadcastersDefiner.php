@@ -9,7 +9,7 @@ use Nette\DI\ContainerBuilder;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Broadcaster;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Raneomik\NetteMercure\Core\Publish\Latte\TemplatePathResolver;
 use Raneomik\NetteMercure\Core\Publish\Latte\TemplatingBroadcaster;
@@ -105,7 +105,7 @@ final readonly class BroadcastersDefiner
         ;
 
         $this->builder->addDefinition($this->extension->prefix('broadcasters'))
-            ->setType(BroadcasterInterface::class)
+            ->setType(Broadcaster::class)
             ->setCreator(Broadcasters::class, [
                 $broadcasterDefinitions,
             ])

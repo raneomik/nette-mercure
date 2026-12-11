@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Dummies\Core\Publish;
 
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Core\Publish\HubBroadcaster;
 use Symfony\Component\Mercure\HubInterface;
 
-final readonly class DummyBroadcaster implements BroadcasterInterface
+final readonly class DummyBroadcaster implements HubBroadcaster
 {
     private \Closure $publisher;
 
@@ -19,19 +19,14 @@ final readonly class DummyBroadcaster implements BroadcasterInterface
         $this->publisher = $publisher;
     }
 
-    public function broadcasterHub(): HubInterface
+    public function hub(): HubInterface
     {
         return $this->hub;
     }
 
-    public function broadcasterUrl(): string
+    public function lastOptions(): array
     {
-        return $this->hub->getPublicUrl();
-    }
-
-    public function broadcastOptions(): array
-    {
-        return [$this->hub->getCookieName(), $this->hub->getProtocolVersion()];
+        return [];
     }
 
     public function broadcast(array|string $topics, object|array|string $data, array $options = [], ?string $template = null): string

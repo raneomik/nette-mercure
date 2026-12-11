@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Raneomik\NetteMercure\Bridge\Translation;
 
 use Contributte\Translation\Translator;
-use Raneomik\NetteMercure\Core\Localization\LocaleSwitcherInterface;
+use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
 
 /**
  * Locale switcher over contributte/translation: registered automatically when the application has a Translator
- * and the application has no LocaleSwitcherInterface service of its own.
+ * and the application has no LocaleSwitcher service of its own.
  */
-final readonly class ContributteLocaleSwitcher implements LocaleSwitcherInterface
+final readonly class ContributteLocaleSwitcher implements LocaleSwitcher
 {
     public function __construct(
         private Translator $translator,

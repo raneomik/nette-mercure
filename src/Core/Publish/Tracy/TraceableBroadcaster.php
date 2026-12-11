@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Raneomik\NetteMercure\Core\Publish\Tracy;
 
 use Nette\Utils\Json;
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Core\Publish\HubBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastData;
 use Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastStatus;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
-final class TraceableBroadcaster implements BroadcasterInterface
+final class TraceableBroadcaster implements HubBroadcaster
 {
     /**
      * Public topic on which every publication is announced, with its metadata, for the Tracy panel.
@@ -33,26 +33,22 @@ final class TraceableBroadcaster implements BroadcasterInterface
     private array $broadcastData = [];
 
     public function __construct(
-        private readonly BroadcasterInterface $broadcaster,
+        private readonly HubBroadcaster $broadcaster,
         private readonly Metrics $metrics = new Metrics(),
         private readonly ?string $hubName = null,
     ) {
     }
 
     #[\Override]
-    public function broadcasterHub(): HubInterface
+    public function hub(): HubInterface
     {
-        return $this->broadcaster->broadcasterHub();
+        return $this->broadcaster->hub();
     }
 
-    public function broadcasterUrl(): string
+    #[\Override]
+    public function lastOptions(): array
     {
-        return $this->broadcaster->broadcasterUrl();
-    }
-
-    public function broadcastOptions(): array
-    {
-        return $this->broadcaster->broadcastOptions();
+        return $this->broadcaster->lastOptions();
     }
 
     #[\Override]
@@ -78,13 +74,13 @@ final class TraceableBroadcaster implements BroadcasterInterface
 
         $this->metrics->stop($key);
 
-        $options = $this->broadcastOptions();
+        $options = $this->lastOptions();
 
         $options['template'] ??= $template;
 
         $this->broadcastData[] = $broadcastData = new BroadcastData(
             $status,
-            (array) ($options['topics'] ?? $topics),
+            (array) $topics,
             $data,
             $sentAt,
             \strlen($options['rendered_data'] ?? (
@@ -148,7 +144,7 @@ final class TraceableBroadcaster implements BroadcasterInterface
     private function publishDebug(BroadcastData $broadcastData): void
     {
         try {
-            $this->broadcasterHub()
+            $this->hub()
                 ->publish(new Update(
                     self::DEBUG_TOPIC,
                     json_encode($broadcastData, \JSON_THROW_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_UNESCAPED_SLASHES),

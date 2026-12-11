@@ -11,7 +11,7 @@ use Nette\Http\Response;
 use Nette\Http\SameSite;
 use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
-use Raneomik\NetteMercure\Core\Subscribe\Authorization;
+use Raneomik\NetteMercure\Core\Subscribe\CookieAuthorization;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Tester\Assert;
 use Tester\Environment;
@@ -302,13 +302,13 @@ final class AuthorizationTest extends TestCase
         ProtocolVersion $protocolVersion = ProtocolVersion::Legacy,
         IResponse $response = new DummyResponse(),
         ?SameSite $sameSite = SameSite::Strict,
-    ): Authorization {
+    ): CookieAuthorization {
         $config = new ConfigurationRegistry([
             'other' => new Configuration('other', 'https://other.example.com/other', 'https://other.example.com/other', ['*'], ['*'], protocolVersion: ProtocolVersion::Legacy),
             'test' => new Configuration('test', $publicUrl, $publicUrl, ['*'], ['*'], protocolVersion: $protocolVersion),
         ]);
 
-        return new Authorization(new DummyJwtProvider(), new DummyRequest(fromUrl: $requestUrl), $response, $config, $sameSite);
+        return new CookieAuthorization(new DummyJwtProvider(), new DummyRequest(fromUrl: $requestUrl), $response, $config, $sameSite);
     }
 }
 
