@@ -15,7 +15,7 @@
   "require": {
     "php": ">=8.3",
     "lcobucci/jwt": "^5.6",
-    "nette/di": "^3.2",
+    "nette/di": "^3.3@RC",
     "nette/http": "^3.4",
     "nette/schema": "^1.4",
     "raneomik/nette-realtime-contracts": "^0.2",
@@ -28,8 +28,8 @@
     "contributte/translation": "^2.0",
     "infection/infection": "^0.35.8",
     "latte/latte": "^3.1",
+    "nette/bootstrap": "^3.3@RC",
     "nette/application": "^3.3",
-    "nette/bootstrap": "^3.3",
     "nette/security": "^3.2",
     "nette/tester": "^2.6",
     "phpro/grumphp": "^2.23",
