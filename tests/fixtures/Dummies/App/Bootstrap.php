@@ -49,7 +49,7 @@ class Bootstrap
             Configurator $configurator,
             Nette\DI\Compiler $compiler,
         ): void {
-            $compiler->addExtension('mercure', new MercureExtension(true));
+            $compiler->addExtension('mercure', new MercureExtension());
         };
 
         $this->configurator->addConfig(__DIR__ . \DIRECTORY_SEPARATOR . self::$config);

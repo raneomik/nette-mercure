@@ -14,15 +14,15 @@ use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\Tracy\Value\HubData;
 use Raneomik\NetteMercure\Bridge\Tracy\Value\HubDatum;
 use Raneomik\NetteMercure\Bridge\Translation\ContributteLocaleSwitcher;
-use Raneomik\NetteMercure\Core\Localization\LocaleSwitcherInterface;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Raneomik\NetteMercure\Core\Publish\LocalizedBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\TraceableBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastData;
-use Raneomik\NetteMercure\Core\Subscribe\Authorization;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
-use Raneomik\NetteMercure\SubscriberInterface;
+use Raneomik\NetteMercure\Core\Subscribe\CookieAuthorization;
+use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
+use Raneomik\NetteMercure\Subscriber;
+use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
 use Symfony\Component\Mercure\Update;
 use Tester\Assert;
 use Tests\Fixtures\Dummies\Core\DummyRequest;
@@ -75,6 +75,8 @@ final class LocalizedHubTest extends ContainerTestCase
         Assert::type(LocalizedBroadcaster::class, $broadcasters['default']);
         Assert::notSame(LocalizedBroadcaster::class, $broadcasters['raw']::class, 'an opted-out hub is not decorated');
         Assert::type(ContributteLocaleSwitcher::class, $container->getService('mercure.localeSwitcher'));
+        // internal: the application keeps its own translator and Broadcaster
+        self::assertNotAutowired($container, [LocaleSwitcher::class, TopicLocalizer::class, LocalizedBroadcaster::class]);
 
         $translator = $container->getByType(Translator::class);
         $translator->setLocale('fr');
@@ -103,7 +105,7 @@ final class LocalizedHubTest extends ContainerTestCase
     {
         $container = $this->localizedContainer();
         $container->getByType(Translator::class)->setLocale('fr');
-        $subscriber = $container->getByType(SubscriberInterface::class);
+        $subscriber = $container->getByType(Subscriber::class);
 
         Assert::contains('match=room%2F42%2Fcs', $subscriber->subscribe('room/42', locale: 'cs')->subscribeUrl);
         Assert::contains('match=room%2F42%2Ffr', $subscriber->subscribe('room/42', locale: 'de')->subscribeUrl, 'unknown: current locale');
@@ -131,8 +133,8 @@ final class LocalizedHubTest extends ContainerTestCase
         $container = $this->localizedContainer();
         $container->getByType(Translator::class)->setLocale('cs');
 
-        $authorization = new Authorization(
-            $container->getByType(JWTProviderInterface::class),
+        $authorization = new CookieAuthorization(
+            $container->getByType(JWTProvider::class),
             new DummyRequest(fromUrl: '/'),
             $response = new DummyResponse(),
             $this->service($container, 'mercure.hubsConfiguration', ConfigurationRegistry::class),
@@ -175,7 +177,7 @@ final class LocalizedHubTest extends ContainerTestCase
             - Tests\Fixtures\Dummies\Core\Localization\DummyLocaleSwitcher([en, de])
         ');
 
-        Assert::type(DummyLocaleSwitcher::class, $container->getByType(LocaleSwitcherInterface::class));
+        Assert::type(DummyLocaleSwitcher::class, $container->getByType(LocaleSwitcher::class));
         Assert::false($container->hasService('mercure.localeSwitcher'));
 
         $this->service($container, 'mercure.broadcasters', Broadcasters::class)->broadcast('room/42', 'data');

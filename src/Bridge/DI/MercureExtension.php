@@ -17,16 +17,13 @@ use Raneomik\NetteMercure\Bridge\DI\Dependency\SubscribersDefiner;
 use Raneomik\NetteMercure\Bridge\Latte\MercureExtension as LatteMercureExtension;
 use Raneomik\NetteMercure\Bridge\Tracy\CustomScriptsLoader;
 use Raneomik\NetteMercure\Bridge\Tracy\MercurePanel;
+use Raneomik\NetteRealtimeContracts\Topic\AllowedTopics;
+use Raneomik\NetteRealtimeContracts\Topic\TopicAuthorizer;
 use Symfony\Component\Mercure\ProtocolVersion;
 
 final class MercureExtension extends Nette\DI\CompilerExtension
 {
-    private const array HUB_OPTIONS = ['url', 'publicUrl', 'protocolVersion', 'jwt', 'autoDiscovery', 'debugger', 'localized'];
-
-    public function __construct(
-        private readonly bool $debugMode = false,
-    ) {
-    }
+    private const array HUB_OPTIONS = ['url', 'publicUrl', 'protocolVersion', 'jwt', 'autoDiscovery', 'debugger', 'localized', 'topics'];
 
     #[\Override]
     public function getConfigSchema(): Nette\Schema\Schema
@@ -59,9 +56,11 @@ final class MercureExtension extends Nette\DI\CompilerExtension
                     ]),
                 ])->required(),
                 'autoDiscovery' => Expect::bool(false),
-                'debugger' => Expect::bool($this->debugMode),
-                // only with a translator (contributte/translation or a LocaleSwitcherInterface service): false opts the hub out
+                'debugger' => Expect::bool()->nullable(), // Tracy panel; null = %debugMode%
+                // only with a translator (contributte/translation or a LocaleSwitcher service): false opts the hub out
                 'localized' => Expect::bool(true),
+                // topics a visitor may subscribe to ("room/*"): a TopicAuthorizer service, one list for every hub
+                'topics' => Expect::listOf('string')->nullable()->default(null),
             ]),
         )->before(static fn (mixed $val): mixed => \is_array($val) && [] !== array_intersect_key($val, array_flip(self::HUB_OPTIONS))
             // a single hub configuration, rather than a list of named hubs
@@ -73,6 +72,17 @@ final class MercureExtension extends Nette\DI\CompilerExtension
 
     public function beforeCompile(): void
     {
+        // here, once every extension and the services section are loaded: a TopicAuthorizer declared twice is never ignored
+        if ($this->getContainerBuilder()->hasDefinition($this->prefix('topicAuthorizer'))
+            && 1 < \count($this->getContainerBuilder()->findByType(TopicAuthorizer::class))
+        ) {
+            throw new Nette\DI\InvalidConfigurationException(\sprintf(
+                "'%s: topics' declares a %s, but there is another one (yours, or 'pwa: push: topics'): keep one.",
+                $this->name,
+                TopicAuthorizer::class,
+            ));
+        }
+
         $broadcastersLoader = new BroadcastersDefiner($this);
 
         $builder = $this->getContainerBuilder();
@@ -90,6 +100,7 @@ final class MercureExtension extends Nette\DI\CompilerExtension
         $configDefinitions = [];
         $broadcasterDefinitions = [];
         foreach ((array) $this->getConfig() as $hubName => $config) {
+            $config->debugger ??= ! empty($builder->parameters['debugMode']);
             $configDefinitions[$hubName] = new Statement(
                 Configuration::class,
                 [
@@ -173,5 +184,13 @@ final class MercureExtension extends Nette\DI\CompilerExtension
         }
 
         $mercureHubsLoader->postLoad($hubDefinitions);
+
+        $topics = array_filter(array_column((array) $this->getConfig(), 'topics'), is_array(...));
+        if ([] !== $topics) {
+            // registered now, before any beforeCompile(): nette-pwa then finds it, whatever the order of the extensions
+            $this->getContainerBuilder()->addDefinition($this->prefix('topicAuthorizer'))
+                ->setType(TopicAuthorizer::class)
+                ->setCreator(AllowedTopics::class, [array_merge(...$topics)]); // a duplicate is a harmless regex alternative
+        }
     }
 }

@@ -52,8 +52,8 @@ abstract class ContainerTestCase extends TestCase
             ;
         }
 
-        $configurator->onCompile[] = static function ($configurator, $compiler) use ($debug): void {
-            $compiler->addExtension('mercure', new MercureExtension($debug));
+        $configurator->onCompile[] = static function ($configurator, $compiler): void {
+            $compiler->addExtension('mercure', new MercureExtension());
         };
 
         $configurator->addConfig(FileMock::create($neon, 'neon'));

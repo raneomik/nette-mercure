@@ -11,11 +11,11 @@ use Nette\Http\Response;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
 use Raneomik\NetteMercure\Core\Discovery;
 use Raneomik\NetteMercure\Core\Subscribe\Authorization;
-use Raneomik\NetteMercure\Core\Subscribe\AuthorizationInterface;
+use Raneomik\NetteMercure\Core\Subscribe\CookieAuthorization;
+use Raneomik\NetteMercure\Core\Subscribe\HubJWTProvider;
+use Raneomik\NetteMercure\Core\Subscribe\HubSubscriber;
 use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
-use Raneomik\NetteMercure\Core\Subscribe\Subscriber;
-use Raneomik\NetteMercure\SubscriberInterface;
+use Raneomik\NetteMercure\Subscriber;
 
 final readonly class SubscribersDefiner
 {
@@ -39,8 +39,8 @@ final readonly class SubscribersDefiner
         }
 
         $jwtProviderDef = $this->builder->addDefinition($this->extension->prefix('jwtProvider'))
-            ->setType(JWTProviderInterface::class)
-            ->setCreator(JWTProvider::class)
+            ->setType(JWTProvider::class)
+            ->setCreator(HubJWTProvider::class)
             ->setArguments([
                 $this->builder->getDefinition($this->extension->prefix('symfony.hub.registry')),
                 '@' . $this->extension->prefix('hubsConfiguration'),
@@ -56,8 +56,8 @@ final readonly class SubscribersDefiner
             : null;
 
         $this->builder->addDefinition($this->extension->prefix('authorization'))
-            ->setType(AuthorizationInterface::class)
-            ->setCreator(Authorization::class)
+            ->setType(Authorization::class)
+            ->setCreator(CookieAuthorization::class)
             ->setArguments([
                 $jwtProviderDef,
                 $requestDef,
@@ -81,8 +81,8 @@ final readonly class SubscribersDefiner
         ;
 
         $this->builder->addDefinition($this->extension->prefix('subscriber'))
-            ->setType(SubscriberInterface::class)
-            ->setCreator(Subscriber::class)
+            ->setType(Subscriber::class)
+            ->setCreator(HubSubscriber::class)
             ->setArguments([
                 $jwtProviderDef,
                 '@' . $this->extension->prefix('hubsConfiguration'),

@@ -43,11 +43,11 @@ final class PlainBroadcasterTest extends TestCase
             ),
         );
 
-        Assert::same($this->broadcasterHub, $this->broadcaster->broadcasterHub());
-        Assert::same('http://example.com/hub', $this->broadcaster->broadcasterUrl());
+        Assert::same($this->broadcasterHub, $this->broadcaster->hub());
+        Assert::same('http://example.com/hub', $this->broadcaster->hub()->getPublicUrl());
         Assert::same([
             'rendered_data' => 'Hello, World!',
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
 
         Assert::same(
             Json::encode([
@@ -63,7 +63,7 @@ final class PlainBroadcasterTest extends TestCase
         );
         Assert::same([
             'rendered_data' => '{"message":"test"}',
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
     }
 
     public function testMessagesArePublicUnlessAskedOtherwise(): void
@@ -93,7 +93,7 @@ final class PlainBroadcasterTest extends TestCase
 
         Assert::same([
             'rendered_data' => 'rendered',
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
     }
 
     public function testJsonBroadcast(): void

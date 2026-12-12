@@ -8,12 +8,12 @@ use Contributte\Translation\Translator;
 use Nette\DI\ContainerBuilder;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
 use Raneomik\NetteMercure\Bridge\Translation\ContributteLocaleSwitcher;
-use Raneomik\NetteMercure\Core\Localization\LocaleSwitcherInterface;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
+use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
 
 /**
  * Locale switcher and topic localizer, only when the application has a translator. contributte/translation is optional:
- * an application LocaleSwitcherInterface service wins, contributte's Translator is the fallback.
+ * an application LocaleSwitcher service wins, contributte's Translator is the fallback.
  */
 final readonly class LocalizationDefiner
 {
@@ -30,7 +30,7 @@ final readonly class LocalizationDefiner
      */
     public function define(): ?string
     {
-        $switcherName = $this->builder->getByType(LocaleSwitcherInterface::class)
+        $switcherName = $this->builder->getByType(LocaleSwitcher::class)
             ?? $this->contributteSwitcher();
 
         if (null === $switcherName) {
@@ -59,7 +59,7 @@ final readonly class LocalizationDefiner
         }
 
         $this->builder->addDefinition($switcherName = $this->extension->prefix('localeSwitcher'))
-            ->setType(LocaleSwitcherInterface::class)
+            ->setType(LocaleSwitcher::class)
             ->setCreator(ContributteLocaleSwitcher::class)
             ->setAutowired(false)
         ;

@@ -13,13 +13,14 @@ use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\DI\Compiler;
 use Nette\DI\Config\Loader;
 use Nette\DI\Container;
+use Nette\DI\InvalidConfigurationException;
 use Nette\DI\MissingServiceException;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
 use Raneomik\NetteMercure\Bridge\Latte\MercureExtension as LatteMercureExtension;
 use Raneomik\NetteMercure\Bridge\Tracy\CustomScriptsLoader;
 use Raneomik\NetteMercure\Bridge\Tracy\MercurePanel;
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Broadcaster;
 use Raneomik\NetteMercure\Core\Discovery;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Raneomik\NetteMercure\Core\Publish\Latte\TemplatePathResolver;
@@ -27,8 +28,10 @@ use Raneomik\NetteMercure\Core\Publish\Latte\TemplatingBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\TraceableBroadcaster;
 use Raneomik\NetteMercure\Core\Subscribe\Authorization;
-use Raneomik\NetteMercure\Core\Subscribe\AuthorizationInterface;
-use Raneomik\NetteMercure\Core\Subscribe\Subscriber;
+use Raneomik\NetteMercure\Core\Subscribe\CookieAuthorization;
+use Raneomik\NetteMercure\Core\Subscribe\HubSubscriber;
+use Raneomik\NetteRealtimeContracts\Topic\AllowedTopics;
+use Raneomik\NetteRealtimeContracts\Topic\TopicAuthorizer;
 use Symfony\Component\Mercure\FrankenPhpHub;
 use Symfony\Component\Mercure\Hub;
 use Symfony\Component\Mercure\HubInterface;
@@ -56,7 +59,7 @@ final class MercureExtensionTest extends ContainerTestCase
         ', 'neon'));
 
         $compiler = new Compiler();
-        $compiler->addExtension('mercure', new MercureExtension(false));
+        $compiler->addExtension('mercure', new MercureExtension());
         eval($compiler->addConfig($config)->setClassName($containerName = 'Container1')->compile());
 
         /**
@@ -97,7 +100,7 @@ final class MercureExtensionTest extends ContainerTestCase
         ');
 
         $service = $container->getService('mercure.subscriber');
-        Assert::type(Subscriber::class, $service);
+        Assert::type(HubSubscriber::class, $service);
         $service = $container->getService('mercure.discovery');
         Assert::type(Discovery::class, $service);
         $service = $container->getByType(Discovery::class);
@@ -106,7 +109,7 @@ final class MercureExtensionTest extends ContainerTestCase
         $service = $container->getService('mercure.broadcasters');
         Assert::type(Broadcasters::class, $service);
 
-        $service = $container->getByType(BroadcasterInterface::class);
+        $service = $container->getByType(Broadcaster::class);
         Assert::type(Broadcasters::class, $service);
 
         $toTest = [
@@ -171,7 +174,7 @@ final class MercureExtensionTest extends ContainerTestCase
                 key: jwt-secret
         ');
 
-        Assert::type(Authorization::class, $container->getByType(AuthorizationInterface::class));
+        Assert::type(CookieAuthorization::class, $container->getByType(Authorization::class));
 
         /** @var Application $application */
         $application = $container->getByType(Application::class);
@@ -218,6 +221,75 @@ final class MercureExtensionTest extends ContainerTestCase
         // the concrete hub class is only known at runtime, the declared type is HubInterface
         self::assertTypeNotFound($container, [Hub::class]);
         self::assertNotAutowired($container, array_values(array_diff(array_unique(array_values($toTest)), [Hub::class])));
+    }
+
+    public function testDebuggerFollowsTheDebugModeUnlessSet(): void
+    {
+        $neon = '
+        mercure:
+            url: /.well-known/mercure
+            jwt:
+                key: jwt-secret
+        ';
+
+        Assert::true($this->createContainer($neon, debug: true)->hasService('mercure.tracy.panel'));
+        Assert::false($this->createContainer($neon . "\n            debugger: false", debug: true)->hasService('mercure.tracy.panel'));
+        Assert::true($this->createContainer($neon)->hasService('mercure.broadcaster.default.plain'));
+        Assert::false($this->createContainer($neon)->hasService('mercure.broadcaster.default.traceable'));
+    }
+
+    public function testTopicsDeclareTheTopicAuthorizer(): void
+    {
+        $single = $this->createContainer('
+        mercure:
+            url: /.well-known/mercure
+            jwt:
+                key: jwt-secret
+            topics: [news, "room/*"]
+        ')->getByType(TopicAuthorizer::class);
+        Assert::type(AllowedTopics::class, $single);
+        Assert::true($single->isAllowed('room/42'));
+        Assert::false($single->isAllowed('user/1'));
+
+        // one service for every hub: their lists add up
+        $several = $this->createContainer('
+        mercure:
+            one:
+                url: /hub1
+                jwt: {key: jwt-secret}
+                topics: [news]
+            two:
+                url: /hub2
+                jwt: {key: jwt-secret}
+                topics: ["room/*", news]
+        ')->getByType(TopicAuthorizer::class);
+        Assert::true($several->isAllowed('news'));
+        Assert::true($several->isAllowed('room/42'));
+
+        Assert::null($this->createContainer('
+        mercure:
+            url: /.well-known/mercure
+            jwt:
+                key: jwt-secret
+        ')->getByType(TopicAuthorizer::class, false), 'no topics, no service');
+    }
+
+    public function testTopicsAndAnotherTopicAuthorizerAreRefused(): void
+    {
+        Assert::exception(
+            fn (): Container => $this->createContainer('
+            services:
+                - Raneomik\NetteRealtimeContracts\Topic\AllowedTopics([mine])
+
+            mercure:
+                url: /.well-known/mercure
+                jwt:
+                    key: jwt-secret
+                topics: [news]
+            '),
+            InvalidConfigurationException::class,
+            "~'mercure: topics' declares a .+TopicAuthorizer, but there is another one~",
+        );
     }
 
     public function testHotReloadUrlReachesThePanel(): void

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Dummies\Core\Localization;
 
-use Raneomik\NetteMercure\Core\Localization\LocaleSwitcherInterface;
+use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
 
 /**
  * A translator in miniature: translate() answers from $catalog in the current locale.
  */
-final class DummyLocaleSwitcher implements LocaleSwitcherInterface
+final class DummyLocaleSwitcher implements LocaleSwitcher
 {
     /**
      * @param list<string> $locales

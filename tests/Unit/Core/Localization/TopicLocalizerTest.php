@@ -74,6 +74,7 @@ final class TopicLocalizerTest extends TestCase
         $localizer = $this->localizer();
 
         Assert::same('cs', $localizer->resolve('cs'));
+        Assert::same('cs', $localizer->resolve('cs-CZ'), 'the language of a regional <html lang>');
         Assert::same('en', $localizer->resolve('de'), 'unknown: the current locale');
         Assert::same('en', $localizer->resolve('../../etc'), 'untrusted input never reaches a topic');
         Assert::same('en', $localizer->resolve());

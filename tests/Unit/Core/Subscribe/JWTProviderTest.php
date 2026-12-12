@@ -9,7 +9,7 @@ require \dirname(__DIR__, 3) . '/bootstrap.php';
 use Nette\Utils\Json;
 use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
+use Raneomik\NetteMercure\Core\Subscribe\HubJWTProvider;
 use Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\HubRegistry;
@@ -53,7 +53,7 @@ final class JWTProviderTest extends TestCase
 
         Assert::exception(
             static fn (): JWTToken => $jwtProvider->provide(
-                hubName: 'h2',
+                hub: 'h2',
                 subscribedTopics: 'test',
             ),
             \LogicException::class,
@@ -83,7 +83,7 @@ final class JWTProviderTest extends TestCase
         Assert::same('dummy-jwt-token-secret-test-', $result->token);
         Assert::same((new \DateTime('+1hour'))->format('Y-m-d H:i:s'), $result->ttl?->format('Y-m-d H:i:s'));
 
-        $result = $jwtProvider->provide(hubName: 'h2', subscribedTopics: 'test');
+        $result = $jwtProvider->provide(hub: 'h2', subscribedTopics: 'test');
         Assert::same('dummy-jwt-token-secret2?-test-', $result->token);
         Assert::same((new \DateTime('+1hour'))->format('Y-m-d H:i:s'), $result->ttl?->format('Y-m-d H:i:s'));
     }
@@ -236,7 +236,7 @@ final class JWTProviderTest extends TestCase
     /**
      * @param array<string, Configuration>|null $configs
      */
-    private function provider(HubRegistry $registry, ?int $lifetime = 0, ?array $configs = null): JWTProvider
+    private function provider(HubRegistry $registry, ?int $lifetime = 0, ?array $configs = null): HubJWTProvider
     {
         $configs ??= [
             'default' => new Configuration(
@@ -249,7 +249,7 @@ final class JWTProviderTest extends TestCase
             ),
         ];
 
-        return new JWTProvider($registry, new ConfigurationRegistry($configs));
+        return new HubJWTProvider($registry, new ConfigurationRegistry($configs));
     }
 
     private function realHubRegistry(): HubRegistry

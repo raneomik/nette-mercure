@@ -71,8 +71,8 @@ final class BroadcastersTest extends TestCase
         );
 
         // a broadcast to a named hub must not change the default one
-        Assert::same($this->broadcasterHubs['hub1'], $this->broadcasters->broadcasterHub());
-        Assert::same('http://hub1.example.com', $this->broadcasters->broadcasterUrl());
+        Assert::same($this->broadcasterHubs['hub1'], $this->broadcasters->hub());
+        Assert::same('http://hub1.example.com', $this->broadcasters->hub()->getPublicUrl());
 
         Assert::same(
             Json::encode([
@@ -85,7 +85,7 @@ final class BroadcastersTest extends TestCase
             ),
         );
 
-        Assert::same('http://hub1.example.com', $this->broadcasters->broadcasterUrl());
+        Assert::same('http://hub1.example.com', $this->broadcasters->hub()->getPublicUrl());
 
         Assert::same(
             Json::encode([
@@ -101,7 +101,7 @@ final class BroadcastersTest extends TestCase
             ),
         );
 
-        Assert::same('http://hub1.example.com', $this->broadcasters->broadcasterUrl());
+        Assert::same('http://hub1.example.com', $this->broadcasters->hub()->getPublicUrl());
     }
 
     public function testBroadcastToAll(): void
@@ -115,22 +115,21 @@ final class BroadcastersTest extends TestCase
             $this->broadcasters->broadcast(
                 'test',
                 '{"message": "Hello, World!"}',
-                toAll: true
+                [
+                    'hub' => '*',
+                ],
             ),
         );
 
         Assert::same(3, $this->broadcasters->count());
-        Assert::same($this->broadcasterHubs['hub2'], $this->broadcasters->broadcasterHub('hub2'));
-        Assert::same('http://hub2.example.com', $this->broadcasters->broadcasterUrl('hub2'));
+        Assert::same($this->broadcasterHubs['hub2'], $this->broadcasters->hub('hub2'));
+        Assert::same('http://hub2.example.com', $this->broadcasters->hub('hub2')->getPublicUrl());
         Assert::same(
             [
+                'hub' => '*',
                 'rendered_data' => '{"message": "Hello, World!"}',
             ],
-            $this->broadcasters->broadcastOptions()
-        );
-        Assert::same(
-            $this->broadcasters->broadcastOptions('hub2'),
-            $this->broadcasters->broadcastOptions()
+            $this->broadcasters['hub2']->lastOptions()
         );
     }
 
@@ -151,17 +150,10 @@ final class BroadcastersTest extends TestCase
             ),
         ];
 
-        yield 'broadcasterHub' => [
-            'call' => static fn (Broadcasters $broadcasters): HubInterface => $broadcasters->broadcasterHub('inexistent'),
+        yield 'hub' => [
+            'call' => static fn (Broadcasters $broadcasters): HubInterface => $broadcasters->hub('inexistent'),
         ];
 
-        yield 'broadcasterUrl' => [
-            'call' => static fn (Broadcasters $broadcasters): string => $broadcasters->broadcasterUrl('inexistent'),
-        ];
-
-        yield 'broadcastOptions' => [
-            'call' => static fn (Broadcasters $broadcasters): array => $broadcasters->broadcastOptions('inexistent'),
-        ];
     }
 
     /**
@@ -196,14 +188,8 @@ final class BroadcastersTest extends TestCase
             'message' => 'No broadcaster defined.',
         ];
 
-        yield 'broadcasterUrl' => [
-            'call' => static fn (Broadcasters $broadcasters): string => $broadcasters->broadcasterUrl(),
-            'exception' => BroadcastException::class,
-            'message' => 'No broadcaster defined.',
-        ];
-
-        yield 'broadcastOptions' => [
-            'call' => static fn (Broadcasters $broadcasters): array => $broadcasters->broadcastOptions(),
+        yield 'hub' => [
+            'call' => static fn (Broadcasters $broadcasters): HubInterface => $broadcasters->hub(),
             'exception' => BroadcastException::class,
             'message' => 'No broadcaster defined.',
         ];

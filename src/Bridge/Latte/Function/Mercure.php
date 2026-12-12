@@ -37,7 +37,8 @@ final readonly class Mercure
         array $options = []
     ): string {
         $url = $this->broadcasters()
-            ->broadcasterUrl($hub ??= $options['hub'] ?? null)
+            ->hub($hub ??= $options['hub'] ?? null)
+            ->getPublicUrl()
         ;
 
         return $url . $this->buildQuery(
@@ -70,7 +71,7 @@ final readonly class Mercure
         $params = SubscriptionQuery::params(
             $topics,
             $this->broadcasters()
-                ->broadcasterHub($hub)
+                ->hub($hub)
                 ->getProtocolVersion(),
         );
 

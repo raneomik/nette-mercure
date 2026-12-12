@@ -12,6 +12,7 @@
 - [Broadcast Turbo Streams](#broadcast-turbo-streams)
 - [Use links and helpers in broadcast templates](#use-links-and-helpers-in-broadcast-templates)
 - [Broadcast in every locale](#broadcast-in-every-locale)
+- [Localize links and computed values](#localize-links-and-computed-values)
 - [Use FrankenPHP hot reload](#use-frankenphp-hot-reload)
 
 ## Generate the signing key
@@ -51,8 +52,8 @@ The first hub is the default one.
 // one hub
 $this->broadcaster->broadcast('test-topic', 'Hello', options: ['hub' => 'two']);
 
-// all hubs ("toAll" is not declared on BroadcasterInterface: static analysis reports it)
-$this->broadcaster->broadcast('test-topic', 'Hello', toAll: true);
+// all hubs
+$this->broadcaster->broadcast('test-topic', 'Hello', options: ['hub' => '*']);
 ```
 
 ```latte
@@ -70,6 +71,10 @@ $this->broadcaster->broadcast(
 	template: 'test.latte',
 );
 ```
+
+Values are escaped for HTML. For JSON, start the template with `{contentType javascript}` and leave the values
+unquoted: `{"title": {$title}}` gives a valid JSON string. `{contentType}` only takes a literal type, never a variable:
+an unknown one turns escaping off.
 
 ## Send a private update
 
@@ -102,19 +107,19 @@ $this->broadcaster->broadcast("player/{$id}", 'Your turn!', options: ['private' 
 Set the [cookie](https://mercure.rocks/spec#cookie) in the presenter, before rendering: Nette streams the template.
 
 ```php
-use Raneomik\NetteMercure\Core\Subscribe\AuthorizationInterface;
+use Raneomik\NetteMercure\Core\Subscribe\Authorization;
 
 final class ChatPresenter extends Nette\Application\UI\Presenter
 {
 	public function __construct(
-		private readonly AuthorizationInterface $authorization,
+		private readonly Authorization $authorization,
 	) {
 	}
 
 	public function actionDefault(int $id): void
 	{
 		// check that the user may read this chat first: the cookie grants what you pass here
-		$this->authorization->setCookie(["/chats/{$id}"]); // hub: 'hubName' if several hubs
+		$this->authorization->setCookie(["/chats/{$id}"]); // hub: 'two' if several hubs
 	}
 
 	public function actionLogout(): void
@@ -135,13 +140,24 @@ The hub public URL must be on the same site as the app, and served over HTTPS wi
 ## Subscribe using discovery
 
 Set up a `/subscribe` endpoint ([discovery](https://symfony.com/doc/current/mercure.html#discovery)). `$topics` comes
-from the visitor and the token grants every topic passed to `subscribe()`: keep only those the user may read.
+from the visitor and the token grants every topic passed to `subscribe()`: keep only those the user may read, with a
+`TopicAuthorizer` (raneomik/nette-realtime-contracts). For public topics, `topics` declares it: nothing else is allowed,
+and `*` stands for one path segment, never for a Mercure selector (`*`, `room/{id}`).
+
+```neon
+mercure:
+	topics: [news, 'room/*']
+```
+
+With raneomik/nette-pwa, the same service answers its push subscriptions: declare the list once, here or in
+`pwa: push: topics`. Two declarations fail the compilation.
 
 ```php
 use Nette;
 use Nette\Application\Attributes\Parameter;
 use Nette\Http\IResponse;
-use Raneomik\NetteMercure\SubscriberInterface;
+use Raneomik\NetteMercure\Subscriber;
+use Raneomik\NetteRealtimeContracts\Topic\TopicAuthorizer;
 
 final class SubscribePresenter extends Nette\Application\UI\Presenter
 {
@@ -152,7 +168,8 @@ final class SubscribePresenter extends Nette\Application\UI\Presenter
 	public string|array $topics = [];
 
 	public function __construct(
-		private readonly SubscriberInterface $subscriber,
+		private readonly Subscriber $subscriber,
+		private readonly TopicAuthorizer $authorizer,
 	) {
 	}
 
@@ -164,7 +181,7 @@ final class SubscribePresenter extends Nette\Application\UI\Presenter
 
 		$topics = array_values(array_filter(
 			(array) $this->topics,
-			fn (mixed $topic): bool => is_string($topic) && $this->mayRead($topic),
+			fn (mixed $topic): bool => is_string($topic) && $this->authorizer->isAllowed($topic),
 		));
 		if ($topics === []) {
 			$this->error('No topic you may subscribe to.', IResponse::S403_Forbidden);
@@ -174,12 +191,21 @@ final class SubscribePresenter extends Nette\Application\UI\Presenter
 			$this->subscriber->subscribe($topics, $this->hub),
 		);
 	}
+}
+```
 
-	// your rule: an allow-list, so that '*' is never granted
-	private function mayRead(string $topic): bool
+For a rule on the user (their own `user/{id}`), implement `TopicAuthorizer` instead of the list:
+
+```php
+final class TopicAccess implements Raneomik\NetteRealtimeContracts\Topic\TopicAuthorizer
+{
+	public function __construct(private Nette\Security\User $user) {}
+
+	// an allow-list, so that '*' is never granted
+	public function isAllowed(string $topic): bool
 	{
 		return $topic === 'news'
-			|| ($this->getUser()->isLoggedIn() && $topic === "user/{$this->getUser()->getId()}");
+			|| ($this->user->isLoggedIn() && $topic === "user/{$this->user->getId()}");
 	}
 }
 ```
@@ -204,7 +230,7 @@ es.onmessage = event => console.log(event.data);
 
 [Turbo](https://turbo.hotwired.dev) needs Mercure's `Link` header: set `autoDiscovery: true` on the hub.
 
-A template named `*.stream.latte` or `*Stream.latte` is sent as `text/vnd.turbo-stream.html`, with the `turbo-stream`
+A template named `*.stream.latte` or `*Stream.latte`, or any template given an `action`, is sent as `text/vnd.turbo-stream.html`, with the `turbo-stream`
 event type. It must have a block per [action](reference.md#raneomiknettemercurecorepublishlatteturbostreamaction) used.
 
 ```php
@@ -222,8 +248,6 @@ $this->broadcaster->broadcast(
 ```
 
 ```latte
-{contentType $contentType ?? 'text/html'}
-
 {block update}
 	<turbo-stream action="update" target="{$target ?? 'stream-container'}">
 		<template>
@@ -298,7 +322,23 @@ $broadcaster->broadcast("player/$id", $data, ['locale' => 'cs', 'private' => tru
 </turbo-stream>
 ```
 
-Pass data to the template, not translated strings: they would be in the publisher's language only.
+Pass raw data (ids, numbers, translation keys) and translate in the template: a string translated in PHP is in the
+publisher's language only. A worker has no request locale: give the recipient's with `locale`, stored with the job.
+
+```php
+// e.g. a background import reporting its progress to the user who started it
+$broadcaster->broadcast("job/$jobId", ['done' => $done, 'total' => $total, 'step' => 'import.step.parsing'], [
+	'locale' => $job->locale,
+	'private' => true,
+], 'progress.stream.latte');
+```
+
+```latte
+{* progress.stream.latte *}
+<turbo-stream action="update" target="import-progress">
+	<template>{_$step} ({$done}/{$total})</template>
+</turbo-stream>
+```
 
 `{mercure()}`, `{mercureJWTToken()}`, `subscribe()` and the authorization cookie subscribe in the current locale. A
 subscribe endpoint rarely knows the page locale: pass it. Otherwise every page subscribes in the endpoint's locale
@@ -312,8 +352,34 @@ $subscription = $subscriber->subscribe($topics, locale: $this->getHttpRequest()-
 Or call the endpoint on a localized URL (`/fr/subscribe`): when the router sets the translator locale, there is
 nothing to pass.
 
-Without contributte/translation, register a `LocaleSwitcherInterface` service. The rules are in the
-[reference](reference.md#localization).
+Without contributte/translation, register a `Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher` service. The
+rules are in the [reference](reference.md#localization).
+
+## Localize links and computed values
+
+Advanced: most publications only need [translations in the template](#broadcast-in-every-locale).
+
+The data is built once, in the publisher's request: a value computed in PHP that depends on the locale (a link with
+the locale in its URL, a date formatted in PHP) would be the publisher's in every rendering. Wrap it in a `PerLocale`:
+each rendering gets its value in its own locale, top-level or nested in arrays.
+
+```php
+use Raneomik\NetteRealtimeContracts\Locale\PerLocale;
+
+// in a presenter: the opponent's button posts to /cs/... when they read Czech, not to the publisher's /fr/...
+$broadcaster->broadcast("player/$id", [
+	'state' => $view,
+	'playUrl' => new PerLocale(fn (string $locale): string => $this->link('play!', ['locale' => $locale])),
+], ['private' => true], 'played.stream.latte');
+```
+
+- The same array can feed the page itself: `PerLocale::resolve($data, $translator->getLocale())`.
+- Without a template, a `PerLocale` fails with a `BroadcastException`: an untemplated publication is published once,
+  for every locale.
+- A `PerLocale` holds a closure: it cannot be serialized, so build it where you broadcast, not in a queued message.
+
+With an object as data, no wrapping: a [`#[TemplateFunction]`](#use-links-and-helpers-in-broadcast-templates) method
+runs at rendering time, in the rendering's locale. Read it from the translator.
 
 ## Use FrankenPHP hot reload
 

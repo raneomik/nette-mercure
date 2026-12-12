@@ -8,8 +8,8 @@ require \dirname(__DIR__, 3) . '/bootstrap.php';
 
 use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
-use Raneomik\NetteMercure\Core\Subscribe\JWTProviderInterface;
-use Raneomik\NetteMercure\Core\Subscribe\Subscriber;
+use Raneomik\NetteMercure\Core\Subscribe\HubSubscriber;
+use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
 use Symfony\Component\Mercure\Exception\InvalidArgumentException;
 use Symfony\Component\Mercure\Jwt\Grant;
 use Symfony\Component\Mercure\ProtocolVersion;
@@ -24,7 +24,7 @@ final class SubscriberTest extends TestCase
 {
     public function testDefaults(): void
     {
-        $subscriber = new Subscriber(
+        $subscriber = new HubSubscriber(
             new DummyJwtProvider(),
             new ConfigurationRegistry([
                 'test' => new Configuration(
@@ -50,17 +50,17 @@ final class SubscriberTest extends TestCase
 
     public function testRequestTopicsCannotGrantPublish(): void
     {
-        $provider = new class() implements JWTProviderInterface {
+        $provider = new class() implements JWTProvider {
             public mixed $grants = null;
 
-            public function provide(?string $hubName = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
+            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
             {
                 $this->grants = $subscribedTopics;
 
                 return new \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken('token', new \DateTimeImmutable());
             }
         };
-        $subscriber = new Subscriber($provider, new ConfigurationRegistry([
+        $subscriber = new HubSubscriber($provider, new ConfigurationRegistry([
             'test' => new Configuration('test', 'https://hub', 'https://hub', ['*'], ['*']),
         ]));
 
@@ -80,13 +80,13 @@ final class SubscriberTest extends TestCase
 
     public function testSubscribeUrl(): void
     {
-        $provider = new class() implements JWTProviderInterface {
-            public function provide(?string $hubName = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
+        $provider = new class() implements JWTProvider {
+            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
             {
                 return new \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken('token', null);
             }
         };
-        $subscriber = new Subscriber($provider, new ConfigurationRegistry([
+        $subscriber = new HubSubscriber($provider, new ConfigurationRegistry([
             'v1' => new Configuration('v1', 'https://hub', 'https://hub', ['*'], ['*']),
             'legacy' => new Configuration('legacy', 'https://hub', 'https://hub', ['*'], ['*'], protocolVersion: ProtocolVersion::Legacy),
         ]));

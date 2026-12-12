@@ -6,6 +6,8 @@ namespace Raneomik\NetteMercure\Core\Localization;
 
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\Utils\GrantTopicNormalizer;
+use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
+use Raneomik\NetteRealtimeContracts\Locale\RequestedLocale;
 use Symfony\Component\Mercure\Jwt\Grant;
 
 /**
@@ -20,7 +22,7 @@ final readonly class TopicLocalizer
     private const array SuffixedMatchers = ['exact', 'urlpattern'];
 
     public function __construct(
-        private LocaleSwitcherInterface $switcher,
+        private LocaleSwitcher $switcher,
         private ConfigurationRegistry $config,
     ) {
     }
@@ -32,14 +34,12 @@ final readonly class TopicLocalizer
     }
 
     /**
-     * The locale to subscribe in: $requested when the translator knows it, the current one otherwise.
+     * The locale to subscribe in: $requested when the translator knows it ("fr-FR" as "fr" too), the current one otherwise.
      * $requested is often untrusted (a subscribe endpoint reading <html lang>): unknown values are ignored.
      */
     public function resolve(?string $requested = null): string
     {
-        return null !== $requested && \in_array($requested, $this->switcher->locales(), true)
-            ? $requested
-            : $this->switcher->current();
+        return RequestedLocale::match($requested, $this->switcher->locales()) ?? $this->switcher->current();
     }
 
     /**

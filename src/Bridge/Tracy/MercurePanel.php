@@ -69,7 +69,7 @@ final class MercurePanel implements Tracy\IBarPanel
             $cookies = [];
 
             foreach ($hubsConfig as $hubName => $config) {
-                $transports[$hubName] = (new \ReflectionClass($this->broadcasters()[$hubName]->broadcasterHub()))->getShortName();
+                $transports[$hubName] = (new \ReflectionClass($this->broadcasters()->hub($hubName)))->getShortName();
                 $cookieName = $config->protocolVersion->getDefaultCookieName();
                 $cookies[$hubName] = [
                     'name' => $cookieName,

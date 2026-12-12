@@ -8,17 +8,13 @@ use Latte\Attributes\TemplateFilter;
 use Latte\Attributes\TemplateFunction;
 use Latte\Engine;
 use Nette\Application\LinkGenerator;
-use Raneomik\NetteMercure\BroadcasterInterface;
-use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
+use Raneomik\NetteMercure\Core\Publish\HubBroadcaster;
 use Symfony\Component\Mercure\HubInterface;
 
-final readonly class TemplatingBroadcaster implements BroadcasterInterface
+final readonly class TemplatingBroadcaster implements HubBroadcaster
 {
-    /**
-     * @param PlainBroadcaster $decorated
-     */
     public function __construct(
-        private BroadcasterInterface $decorated,
+        private HubBroadcaster $decorated,
         private TemplatePathResolver $templatePathResolver,
         private Engine $latte,
         ?LinkGenerator $linkGenerator = null,
@@ -33,21 +29,15 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
     }
 
     #[\Override]
-    public function broadcasterHub(): HubInterface
+    public function hub(): HubInterface
     {
-        return $this->decorated->broadcasterHub();
+        return $this->decorated->hub();
     }
 
     #[\Override]
-    public function broadcasterUrl(): string
+    public function lastOptions(): array
     {
-        return $this->decorated->broadcasterUrl();
-    }
-
-    #[\Override]
-    public function broadcastOptions(): array
-    {
-        return $this->decorated->broadcastOptions();
+        return $this->decorated->lastOptions();
     }
 
     #[\Override]
@@ -57,8 +47,6 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
         array $options = [],
         ?string $template = null,
     ): string {
-        $template ??= $options['template'] ?? null;
-
         if (null === $template) {
             return $this->decorated->broadcast($topics, $data, $options);
         }
@@ -74,18 +62,20 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
             ]
             : $data;
 
-        $contentType = $this->resolveContentType($template);
         $action = $this->resolveAction($options['action'] ?? null);
         $options['rendered_data'] = $renderedData = $this->latte->renderToString(
             $options['template'] = $this->templatePathResolver->resolve($template),
             $data + [
-                'contentType' => $contentType->value,
                 'target' => $options['target'] ?? null,
             ],
             $action?->value,
         );
 
-        if (ContentType::TurboStream === $contentType) {
+        if (
+            str_ends_with($template, 'Stream.latte')
+            || str_ends_with($template, '.stream.latte')
+            || $action instanceof TurboStreamAction
+        ) {
             $options['sse_type'] = 'turbo-stream';
         }
 
@@ -113,28 +103,8 @@ final readonly class TemplatingBroadcaster implements BroadcasterInterface
         }
     }
 
-    private function resolveContentType(string $template): ContentType
-    {
-        if (
-            str_ends_with($template, 'Stream.latte')
-            || str_ends_with($template, '.stream.latte')
-        ) {
-            return ContentType::TurboStream;
-        }
-
-        if (str_ends_with($template, '.json.latte')) {
-            return ContentType::Json;
-        }
-
-        return ContentType::Html;
-    }
-
     private function resolveAction(string|TurboStreamAction|null $action): ?TurboStreamAction
     {
-        return match (true) {
-            \is_string($action) => TurboStreamAction::from($action),
-            $action instanceof TurboStreamAction => $action,
-            default => null,
-        };
+        return \is_string($action) ? TurboStreamAction::from($action) : $action;
     }
 }

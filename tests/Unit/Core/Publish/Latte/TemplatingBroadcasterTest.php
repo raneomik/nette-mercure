@@ -75,20 +75,6 @@ final class TemplatingBroadcasterTest extends TestCase
             ],
         ];
 
-        yield 'template from options' => [
-            'data' => [
-                'data' => 'Hello Mercure!',
-            ],
-            'options' => [
-                'template' => 'example.latte',
-            ],
-            'template' => null,
-            'expected' => [
-                'data' => "Hello Mercure!\n",
-                'topics' => ['test'],
-            ],
-        ];
-
         yield 'json template' => [
             'data' => [
                 'id' => '1',
@@ -117,6 +103,19 @@ final class TemplatingBroadcasterTest extends TestCase
                 'sse_type' => 'turbo-stream',
             ],
         ];
+
+        yield 'an action makes any template a turbo stream' => [
+            'data' => 'Hello Mercure!',
+            'options' => [
+                'action' => 'update',
+            ],
+            'template' => 'blocks.latte',
+            'expected' => [
+                'data' => "\tHello Mercure!\n",
+                'topics' => ['test'],
+                'sse_type' => 'turbo-stream',
+            ],
+        ];
     }
 
     /**
@@ -132,6 +131,22 @@ final class TemplatingBroadcasterTest extends TestCase
             Json::encode($expected),
             $this->broadcaster->broadcast('test', $data, $options, $template),
         );
+    }
+
+    public function testTemplatesAreEscapedForTheirContentType(): void
+    {
+        $data = [
+            'id' => '1',
+            'title' => 'Say "hi" <b>',
+        ];
+
+        $json = Json::decode($this->broadcaster->broadcast('test', $data, [], 'example.json.latte'), forceArrays: true);
+        Assert::same($data, Json::decode($json['data'], forceArrays: true), 'escaped for JSON: decodes back to the data');
+
+        $html = Json::decode($this->broadcaster->broadcast('test', [
+            'data' => $data['title'],
+        ], [], 'example.latte'), forceArrays: true);
+        Assert::same("Say \"hi\" &lt;b&gt;\n", $html['data'], 'no {contentType}: escaped for HTML');
     }
 
     /**
@@ -181,19 +196,19 @@ final class TemplatingBroadcasterTest extends TestCase
         $this->broadcaster->broadcast('test', 'test');
         Assert::same([
             'rendered_data' => 'test',
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
 
         $this->broadcaster->broadcast('test', [
             'data' => 'Hello Mercure!',
         ], template: 'example.latte');
 
         Assert::same(self::TEMPLATES, $this->templatePathResolver->basePath());
-        Assert::same($this->broadcasterHub, $this->broadcaster->broadcasterHub());
-        Assert::same('http://example.com/hub', $this->broadcaster->broadcasterUrl());
+        Assert::same($this->broadcasterHub, $this->broadcaster->hub());
+        Assert::same('http://example.com/hub', $this->broadcaster->hub()->getPublicUrl());
         Assert::same([
             'template' => $this->templatePathResolver->resolvedDir() . '/example.latte',
             'rendered_data' => 'Hello Mercure!' . PHP_EOL,
-        ], $this->broadcaster->broadcastOptions());
+        ], $this->broadcaster->lastOptions());
     }
 }
 

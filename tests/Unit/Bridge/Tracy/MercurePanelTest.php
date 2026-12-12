@@ -10,7 +10,7 @@ use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\Tracy\CustomScriptsLoader;
 use Raneomik\NetteMercure\Bridge\Tracy\MercurePanel;
-use Raneomik\NetteMercure\BroadcasterInterface;
+use Raneomik\NetteMercure\Broadcaster;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Raneomik\NetteMercure\Core\Publish\Latte\TurboStreamAction;
 use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
@@ -27,9 +27,9 @@ use Tracy\Helpers;
  */
 final class MercurePanelTest extends TestCase
 {
-    private BroadcasterInterface $broadcaster;
+    private Broadcaster $broadcaster;
 
-    private BroadcasterInterface $erroredBroadcaster;
+    private Broadcaster $erroredBroadcaster;
 
     private ConfigurationRegistry $configs;
 
