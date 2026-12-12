@@ -42,3 +42,6 @@ expressions:
 literals:
 	arraySyntax:
 		array: short
+
+spacing:
+	anonymousClass: 'new class($a)'   # ECS ClassDefinitionFixer: no space before `(`

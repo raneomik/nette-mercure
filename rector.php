@@ -5,11 +5,15 @@ declare(strict_types=1);
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\AnnotationToAttributeRector;
 use Rector\Php80\ValueObject\AnnotationToAttribute;
+use Tester\Attributes\DataProvider;
+use Tester\Attributes\Throws;
 
 return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',
+        __DIR__ . '/rector.php',
+        __DIR__ . '/ecs.php',
     ])
 
     ->withPhpSets(php83: true)
@@ -17,8 +21,8 @@ return RectorConfig::configure()
     ->withImportNames(importShortClasses: false)
 
     ->withConfiguredRule(AnnotationToAttributeRector::class, [
-        new AnnotationToAttribute('dataProvider', 'Tester\Attributes\DataProvider', useValueAsAttributeArgument: true),
-        new AnnotationToAttribute('throws', 'Tester\Attributes\Throws', useValueAsAttributeArgument: true),
+        new AnnotationToAttribute('dataProvider', DataProvider::class, useValueAsAttributeArgument: true),
+        new AnnotationToAttribute('throws', Throws::class, useValueAsAttributeArgument: true),
     ])
 
     ->withPreparedSets(
