@@ -24,7 +24,7 @@ One hub, or [several named hubs](guides.md#configure-several-hubs) with the same
 | `autoDiscovery` | `false` | adds the `Link` header for [hub discovery](https://mercure.rocks/spec#discovery) |
 | `debugger` | `%debugMode%` | Tracy panel and `_debug/mercure` announcements |
 | `localized` | `true` | see [Localization](#localization); `false` opts the hub out |
-| `topics` | – | topics a visitor may subscribe to (`room/*`): declares a `TopicAuthorizer` ([discovery](guides.md#subscribe-using-discovery)); the lists of all hubs add up |
+| `topics` | – | topics a visitor may subscribe to (`room/*`, `player/{user}`): declares a `TopicAuthorizer` ([discovery](guides.md#subscribe-using-discovery)); the lists of all hubs add up |
 
 `secret`, `passphrase`, the URLs, `lifetime` and the claims accept
 [dynamic parameters](https://doc.nette.org/en/bootstrap#toc-dynamic-parameters).

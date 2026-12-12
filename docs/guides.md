@@ -141,12 +141,13 @@ The hub public URL must be on the same site as the app, and served over HTTPS wi
 
 Set up a `/subscribe` endpoint ([discovery](https://symfony.com/doc/current/mercure.html#discovery)). `$topics` comes
 from the visitor and the token grants every topic passed to `subscribe()`: keep only those the user may read, with a
-`TopicAuthorizer` (raneomik/nette-realtime-contracts). For public topics, `topics` declares it: nothing else is allowed,
-and `*` stands for one path segment, never for a Mercure selector (`*`, `room/{id}`).
+`TopicAuthorizer` (raneomik/nette-realtime-contracts). `topics` declares it: nothing else is allowed, `*` stands for
+one path segment, never for a Mercure selector (`*`, `room/{id}`), and `{user}` for the id of the logged-in user
+(nette/security), nobody's when logged out.
 
 ```neon
 mercure:
-	topics: [news, 'room/*']
+	topics: [news, 'room/*', 'player/{user}']
 ```
 
 With raneomik/nette-pwa, the same service answers its push subscriptions: declare the list once, here or in

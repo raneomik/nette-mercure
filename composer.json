@@ -18,7 +18,7 @@
     "nette/di": "^3.2",
     "nette/http": "^3.4",
     "nette/schema": "^1.4",
-    "raneomik/nette-realtime-contracts": "^0.1",
+    "raneomik/nette-realtime-contracts": "^0.2",
     "symfony/mercure": "^0.9",
     "web-token/jwt-library": "^4.2"
   },

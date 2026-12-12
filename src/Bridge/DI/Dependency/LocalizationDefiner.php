@@ -7,8 +7,8 @@ namespace Raneomik\NetteMercure\Bridge\DI\Dependency;
 use Contributte\Translation\Translator;
 use Nette\DI\ContainerBuilder;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
-use Raneomik\NetteMercure\Bridge\Translation\ContributteLocaleSwitcher;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
+use Raneomik\NetteRealtimeContracts\Locale\ContributteLocaleSwitcher;
 use Raneomik\NetteRealtimeContracts\Locale\LocaleSwitcher;
 
 /**
