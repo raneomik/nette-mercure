@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Dummies\App;
 
-use Nette;
 use Nette\Application\Routers\SimpleRouter;
 use Nette\Bootstrap\Configurator;
+use Nette\DI\Compiler;
+use Nette\DI\Container;
 use Raneomik\NetteMercure\Bridge\DI\MercureExtension;
 
 class Bootstrap
@@ -27,7 +28,7 @@ class Bootstrap
         return __DIR__ . '/var';
     }
 
-    public function bootWebApplication(): Nette\DI\Container
+    public function bootWebApplication(): Container
     {
         $this->initializeEnvironment();
         $this->setupContainer();
@@ -47,7 +48,7 @@ class Bootstrap
     {
         $this->configurator->onCompile[] = static function (
             Configurator $configurator,
-            Nette\DI\Compiler $compiler,
+            Compiler $compiler,
         ): void {
             $compiler->addExtension('mercure', new MercureExtension());
         };

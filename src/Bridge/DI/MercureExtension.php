@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Raneomik\NetteMercure\Bridge\DI;
 
-use Nette;
+use Nette\DI\CompilerExtension;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
+use Nette\DI\InvalidConfigurationException;
 use Nette\Schema\Expect;
+use Nette\Schema\Schema;
 use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\DI\Dependency\BroadcastersDefiner;
@@ -21,12 +23,12 @@ use Raneomik\NetteRealtimeContracts\Topic\AllowedTopics;
 use Raneomik\NetteRealtimeContracts\Topic\TopicAuthorizer;
 use Symfony\Component\Mercure\ProtocolVersion;
 
-final class MercureExtension extends Nette\DI\CompilerExtension
+final class MercureExtension extends CompilerExtension
 {
     private const array HUB_OPTIONS = ['url', 'publicUrl', 'protocolVersion', 'jwt', 'autoDiscovery', 'debugger', 'localized', 'topics'];
 
     #[\Override]
-    public function getConfigSchema(): Nette\Schema\Schema
+    public function getConfigSchema(): Schema
     {
         return Expect::arrayOf(
             Expect::structure([
@@ -76,7 +78,7 @@ final class MercureExtension extends Nette\DI\CompilerExtension
         if ($this->getContainerBuilder()->hasDefinition($this->prefix('topicAuthorizer'))
             && 1 < \count($this->getContainerBuilder()->findByType(TopicAuthorizer::class))
         ) {
-            throw new Nette\DI\InvalidConfigurationException(\sprintf(
+            throw new InvalidConfigurationException(\sprintf(
                 "'%s: topics' declares a %s, but there is another one (yours, or 'pwa: push: topics'): keep one.",
                 $this->name,
                 TopicAuthorizer::class,

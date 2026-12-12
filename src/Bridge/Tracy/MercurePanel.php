@@ -8,12 +8,13 @@ use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Bridge\Tracy\Value\HubData;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Symfony\Component\Mercure\ProtocolVersion;
-use Tracy;
+use Tracy\Helpers;
+use Tracy\IBarPanel;
 
 /**
  * @phpstan-type LightHub array{name: string, url: string, isLegacy: bool}
  */
-final class MercurePanel implements Tracy\IBarPanel
+final class MercurePanel implements IBarPanel
 {
     private Broadcasters $broadcasters;
 
@@ -42,7 +43,7 @@ final class MercurePanel implements Tracy\IBarPanel
 
     public function getTab(): string
     {
-        return Tracy\Helpers::capture(function (): void {
+        return Helpers::capture(function (): void {
             $icon = $this->icon;
             $hubData = new HubData($this->broadcasters());
             $this->hubData = $hubData;
@@ -50,7 +51,7 @@ final class MercurePanel implements Tracy\IBarPanel
             $scripts = $this->isLive()
                 ? $this->customScriptsLoader->scripts($this->liveEventsHubs(), $icon, $this->css)
                 : [];
-            $nonce = Tracy\Helpers::getNonce(true);
+            $nonce = Helpers::getNonce(true);
 
             require __DIR__ . '/dist/tab.phtml';
         });
@@ -58,7 +59,7 @@ final class MercurePanel implements Tracy\IBarPanel
 
     public function getPanel(): string
     {
-        return Tracy\Helpers::capture(function (): void {
+        return Helpers::capture(function (): void {
             $hubData = $this->hubData ?? new HubData($this->broadcasters());
             $this->hubData = null;
             $hubsConfig = $this->hubsConfig;
@@ -77,7 +78,7 @@ final class MercurePanel implements Tracy\IBarPanel
                 ];
             }
 
-            $nonce = Tracy\Helpers::getNonce(true);
+            $nonce = Helpers::getNonce(true);
 
             require __DIR__ . '/dist/panel.phtml';
         });

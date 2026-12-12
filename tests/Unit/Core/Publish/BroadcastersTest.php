@@ -12,6 +12,7 @@ use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
 use Raneomik\NetteMercure\Exception\BroadcastException;
 use Symfony\Component\Mercure\HubInterface;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\MockHubFactory;
 
@@ -157,10 +158,9 @@ final class BroadcastersTest extends TestCase
     }
 
     /**
-     * @dataProvider provideUnknownHubCalls
-     *
      * @param \Closure(Broadcasters): mixed $call
      */
+    #[DataProvider('provideUnknownHubCalls')]
     public function testUnknownHub(\Closure $call): void
     {
         Assert::exception(
@@ -208,11 +208,10 @@ final class BroadcastersTest extends TestCase
     }
 
     /**
-     * @dataProvider provideEmptyBroadcastersCalls
-     *
      * @param \Closure(Broadcasters): mixed $call
      * @param class-string<\Throwable> $exception
      */
+    #[DataProvider('provideEmptyBroadcastersCalls')]
     public function testEmptyBroadcasters(\Closure $call, string $exception, string $message): void
     {
         Assert::exception(

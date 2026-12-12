@@ -10,6 +10,7 @@ use Raneomik\NetteMercure\Bridge\Utils\SubscriptionQuery;
 use Symfony\Component\Mercure\Exception\InvalidArgumentException;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 
 /**
@@ -63,10 +64,9 @@ final class SubscriptionQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider provideQueries
-     *
      * @param array<string, string[]>|string[] $topics
      */
+    #[DataProvider('provideQueries')]
     public function testQuery(array $topics, ProtocolVersion $protocolVersion, string $expected): void
     {
         Assert::same($expected, SubscriptionQuery::build(SubscriptionQuery::params($topics, $protocolVersion)));
@@ -105,10 +105,9 @@ final class SubscriptionQueryTest extends TestCase
     }
 
     /**
-     * @dataProvider provideInvalidTopics
-     *
      * @param array<string, string[]>|string[] $topics
      */
+    #[DataProvider('provideInvalidTopics')]
     public function testInvalidTopics(array $topics, ProtocolVersion $protocolVersion, string $message): void
     {
         Assert::exception(

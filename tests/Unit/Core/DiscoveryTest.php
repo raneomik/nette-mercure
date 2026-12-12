@@ -11,6 +11,7 @@ use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Core\Discovery;
 use Symfony\Component\WebLink\HttpHeaderSerializer;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\DummyRequest;
 use Tests\Fixtures\Dummies\Core\DummyResponse;
@@ -236,10 +237,9 @@ final class DiscoveryTest extends TestCase
     }
 
     /**
-     * @dataProvider provideDiscoveries
-     *
      * @param array<string,string> $expectedHeaders
      */
+    #[DataProvider('provideDiscoveries')]
     public function testDiscoverySetFromRequest(
         Discovery $discovery,
         DummyResponse $response,

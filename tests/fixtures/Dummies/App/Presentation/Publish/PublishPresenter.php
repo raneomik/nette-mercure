@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Dummies\App\Presentation\Publish;
 
-use Nette;
+use Nette\Application\UI\Presenter;
 use Raneomik\NetteMercure\Broadcaster;
 
 /**
  * @testCase
  */
-final class PublishPresenter extends Nette\Application\UI\Presenter
+final class PublishPresenter extends Presenter
 {
     public function __construct(
         private readonly Broadcaster $broadcaster,

@@ -1,0 +1,44 @@
+# made to measure by `dresscode init`; run it again to see what has moved since, it writes nothing over this file
+use:
+	- psr12
+	- modernizations
+	- deprecations
+
+paths: [ecs.php, rector.php, src, tests]
+excludePaths:
+	- fixtures   # test data
+
+# the namespaces of the scope declare no function and no constant, so an unqualified name in a namespace
+# is resolved for certain; one declared later is reported until it is listed
+nameResolution: certain
+
+typeAnalysis: phpstan   # phpstan/phpstan is installed, so the rules get the types of the code
+
+file:
+	lineLength: none              # your code: 2 of 77 files have a line over 200
+
+indentation:
+	ternary: 0                    # your code, all 2 places
+
+blankLines:
+	bodyEnd:
+		function: keep            # not checked: a fix would change 2 of 77 files
+
+multiline:
+	edges:
+		condition: keep           # not checked: a fix would change 2 of 77 files
+
+naming:
+	constant: Pascal_Snake_Case   # your code, all 13 places
+
+# what the ecs config enforces beyond PSR-12
+imports:
+	unused: forbidden
+
+expressions:
+	comparison:
+		yoda: required
+
+literals:
+	arraySyntax:
+		array: short

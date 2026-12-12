@@ -18,6 +18,7 @@ use Symfony\Component\Mercure\Jwt\StaticTokenProvider;
 use Symfony\Component\Mercure\Jwt\WebTokenFactory;
 use Symfony\Component\Mercure\MockHub;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\MockHubFactory;
 
@@ -135,10 +136,9 @@ final class JWTProviderTest extends TestCase
     }
 
     /**
-     * @dataProvider provideGrants
-     *
      * @param array<mixed>|string $grants
      */
+    #[DataProvider('provideGrants')]
     public function testGrants(array|string $grants, string $expected): void
     {
         Assert::same($expected, $this->provider(new HubRegistry(self::$defaultHub))->provide(subscribedTopics: $grants)->token);
@@ -207,10 +207,9 @@ final class JWTProviderTest extends TestCase
     /**
      * The token and the cookie must expire together.
      *
-     * @dataProvider provideLifetimes
-     *
      * @param array<string, mixed> $claims
      */
+    #[DataProvider('provideLifetimes')]
     public function testLifetimeInTheRealToken(?int $lifetime, array $claims, ?int $expectedSeconds): void
     {
         $jwtProvider = $this->provider($this->realHubRegistry(), $lifetime);

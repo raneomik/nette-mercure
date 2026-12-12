@@ -15,6 +15,7 @@ use Symfony\Component\Mercure\Jwt\LcobucciFactory;
 use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Jwt\WebTokenFactory;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 
 /**
  * @testCase
@@ -81,12 +82,11 @@ final class TokenFactoryTest extends ContainerTestCase
     }
 
     /**
-     * @dataProvider provideRealTokenFactories
-     *
      * @param ?class-string<TokenFactoryInterface> $factory
      * @param class-string<TokenFactoryInterface> $expectedFactory
      * @param callable(array<string, mixed>): void $assertPayload
      */
+    #[DataProvider('provideRealTokenFactories')]
     public function testRealTokenFactories(
         string $protocolVersion,
         ?string $factory,

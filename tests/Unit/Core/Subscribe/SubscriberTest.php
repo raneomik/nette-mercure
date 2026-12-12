@@ -10,6 +10,8 @@ use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Core\Subscribe\HubSubscriber;
 use Raneomik\NetteMercure\Core\Subscribe\JWTProvider;
+use Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken;
+use Raneomik\NetteMercure\Core\Subscribe\Value\SubscriptionData;
 use Symfony\Component\Mercure\Exception\InvalidArgumentException;
 use Symfony\Component\Mercure\Jwt\Grant;
 use Symfony\Component\Mercure\ProtocolVersion;
@@ -53,11 +55,11 @@ final class SubscriberTest extends TestCase
         $provider = new class() implements JWTProvider {
             public mixed $grants = null;
 
-            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
+            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): JWTToken
             {
                 $this->grants = $subscribedTopics;
 
-                return new \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken('token', new \DateTimeImmutable());
+                return new JWTToken('token', new \DateTimeImmutable());
             }
         };
         $subscriber = new HubSubscriber($provider, new ConfigurationRegistry([
@@ -66,7 +68,7 @@ final class SubscriberTest extends TestCase
 
         parse_str('topics[0][actions][]=publish&topics[0][topics][]=*', $query);
         Assert::exception(
-            static fn (): \Raneomik\NetteMercure\Core\Subscribe\Value\SubscriptionData => $subscriber->subscribe($query['topics']),
+            static fn (): SubscriptionData => $subscriber->subscribe($query['topics']),
             InvalidArgumentException::class,
         );
         Assert::null($provider->grants, 'no token for a Grant-shaped request');
@@ -81,9 +83,9 @@ final class SubscriberTest extends TestCase
     public function testSubscribeUrl(): void
     {
         $provider = new class() implements JWTProvider {
-            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken
+            public function provide(?string $hub = null, array|string $subscribedTopics = [], array $additionalClaims = []): JWTToken
             {
-                return new \Raneomik\NetteMercure\Core\Subscribe\Value\JWTToken('token', null);
+                return new JWTToken('token', null);
             }
         };
         $subscriber = new HubSubscriber($provider, new ConfigurationRegistry([

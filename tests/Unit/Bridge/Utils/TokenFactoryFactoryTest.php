@@ -13,6 +13,7 @@ use Symfony\Component\Mercure\Jwt\TokenFactoryInterface;
 use Symfony\Component\Mercure\Jwt\WebTokenFactory;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\DummyJwtFactory;
 
@@ -63,10 +64,9 @@ final class TokenFactoryFactoryTest extends TestCase
     }
 
     /**
-     * @dataProvider provideFactories
-     *
      * @param class-string<TokenFactoryInterface> $factory
      */
+    #[DataProvider('provideFactories')]
     public function testFactories(
         string $factory,
         ProtocolVersion $protocolVersion,

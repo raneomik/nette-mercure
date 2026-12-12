@@ -9,6 +9,7 @@ require \dirname(__DIR__, 4) . '/bootstrap.php';
 use Raneomik\NetteMercure\Core\Publish\Latte\TemplatePathResolver;
 use Raneomik\NetteMercure\Exception\BroadcastException;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 
 /**
@@ -52,9 +53,7 @@ final class TemplatePathResolverTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider provideResolutions
-     */
+    #[DataProvider('provideResolutions')]
     public function testResolution(?string $basePath, string $template, string $expected): void
     {
         Assert::same($expected, $this->resolver($basePath)->resolve($template));
@@ -90,9 +89,7 @@ final class TemplatePathResolverTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider provideMissingTemplates
-     */
+    #[DataProvider('provideMissingTemplates')]
     public function testMissingTemplate(?string $basePath, string $template, string $message): void
     {
         $resolver = $this->resolver($basePath);

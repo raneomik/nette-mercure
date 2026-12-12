@@ -12,6 +12,7 @@ use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\Metrics;
 use Raneomik\NetteMercure\Core\Publish\Tracy\TraceableBroadcaster;
 use Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastData;
+use Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastStatus;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Tester\Assert;
@@ -284,7 +285,7 @@ final class TraceableBroadcasterTest extends TestCase
 
         Assert::same('urn:uuid:1', $broadcaster->broadcast('test', 'Hello'));
         Assert::same(1, $broadcaster->count());
-        Assert::same(\Raneomik\NetteMercure\Core\Publish\Tracy\Value\BroadcastStatus::Sent, $broadcaster->broadcastData()[0]->status);
+        Assert::same(BroadcastStatus::Sent, $broadcaster->broadcastData()[0]->status);
     }
 }
 

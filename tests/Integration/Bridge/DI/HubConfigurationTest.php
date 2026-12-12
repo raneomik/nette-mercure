@@ -6,6 +6,7 @@ namespace Tests\Integration\Raneomik\NetteMercure\Bridge\DI;
 
 require \dirname(__DIR__, 3) . '/bootstrap.php';
 
+use Nette\DI\Container;
 use Nette\DI\InvalidConfigurationException;
 use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Symfony\Component\Mercure\FrankenPhpHub;
@@ -46,7 +47,7 @@ final class HubConfigurationTest extends ContainerTestCase
     public function testUnknownProtocolVersion(): void
     {
         Assert::exception(
-            fn (): \Nette\DI\Container => $this->createContainer('
+            fn (): Container => $this->createContainer('
             mercure:
                 url: https://hub.example.com/.well-known/mercure
                 protocolVersion: "2.0"

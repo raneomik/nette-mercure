@@ -11,6 +11,7 @@ use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Core\Localization\TopicLocalizer;
 use Symfony\Component\Mercure\Jwt\Grant;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\Localization\DummyLocaleSwitcher;
 
@@ -44,10 +45,10 @@ final class TopicLocalizerTest extends TestCase
     }
 
     /**
-     * @dataProvider provideTopics
      * @param array<string, string[]>|string[] $topics
      * @param array<string, string[]>|string[] $expected
      */
+    #[DataProvider('provideTopics')]
     public function testSuffix(array $topics, array $expected): void
     {
         Assert::same($expected, TopicLocalizer::suffix($topics, 'fr'));

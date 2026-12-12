@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Raneomik\NetteMercure\Bridge\Tracy;
 
-use Tracy;
+use Tracy\Helpers;
 
 /**
  * @phpstan-import-type LightHub from MercurePanel
@@ -27,7 +27,7 @@ final readonly class CustomScriptsLoader
     ): array {
         $scripts = [];
         if (null !== $this->hotReloadUrl) {
-            $scripts[] = Tracy\Helpers::capture(function (): void {
+            $scripts[] = Helpers::capture(function (): void {
                 $hotReloadUrl = $this->hotReloadUrl;
 
                 require __DIR__ . '/dist/hotReload.js.phtml';
@@ -35,11 +35,11 @@ final readonly class CustomScriptsLoader
         }
 
         if ([] !== $liveHubs) {
-            $scripts[] = Tracy\Helpers::capture(static function (): void {
+            $scripts[] = Helpers::capture(static function (): void {
                 require __DIR__ . '/dist/debugHook.js.phtml';
             });
 
-            $scripts[] = Tracy\Helpers::capture(static function () use ($liveHubs, $icon, $css): void {
+            $scripts[] = Helpers::capture(static function () use ($liveHubs, $icon, $css): void {
                 require __DIR__ . '/dist/liveEvents.js.phtml';
             });
         }

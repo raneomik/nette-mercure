@@ -12,6 +12,7 @@ use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
 use Symfony\Component\Mercure\Exception\InvalidArgumentException;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\MockHubFactory;
 use Tests\Fixtures\Dummies\Core\Subscribe\DummyJwtProvider;
@@ -106,10 +107,9 @@ final class MercureExtensionTest extends TestCase
     }
 
     /**
-     * @dataProvider provideUrls
-     *
      * @param array<string, mixed> $options
      */
+    #[DataProvider('provideUrls')]
     public function testMercure(mixed $topics, ?string $hub, array $options, string $expected): void
     {
         Assert::same($expected, $this->function('mercure')($topics, $hub, $options));
@@ -147,9 +147,7 @@ final class MercureExtensionTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider provideInvalidTopics
-     */
+    #[DataProvider('provideInvalidTopics')]
     public function testMercureInvalidTopics(mixed $topics, string $hub, string $message): void
     {
         $mercure = $this->function('mercure');
@@ -195,9 +193,7 @@ final class MercureExtensionTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider provideJwtTokens
-     */
+    #[DataProvider('provideJwtTokens')]
     public function testMercureJWTToken(mixed $subscribe, ?string $hub, string $expected): void
     {
         $token = $this->function('mercureJWTToken');

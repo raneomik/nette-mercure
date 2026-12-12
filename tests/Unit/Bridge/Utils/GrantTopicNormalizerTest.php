@@ -9,6 +9,7 @@ require \dirname(__DIR__, 3) . '/bootstrap.php';
 use Raneomik\NetteMercure\Bridge\Utils\GrantTopicNormalizer;
 use Symfony\Component\Mercure\Jwt\Grant;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 
 /**
@@ -54,11 +55,10 @@ final class GrantTopicNormalizerTest extends TestCase
     }
 
     /**
-     * @dataProvider provideImplicitSubscribeGrants
-     *
      * @param array<mixed>|string $grants
      * @param array<mixed> $topics
      */
+    #[DataProvider('provideImplicitSubscribeGrants')]
     public function testImplicitGrantsCanSubscribe(array|string $grants, array $topics): void
     {
         $normalized = GrantTopicNormalizer::normalizeGrants($grants);

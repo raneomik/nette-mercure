@@ -8,6 +8,7 @@ require \dirname(__DIR__, 4) . '/bootstrap.php';
 
 use Raneomik\NetteMercure\Bridge\DI\Config\Claims;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 
 /**
@@ -63,10 +64,9 @@ final class ClaimsTest extends TestCase
     }
 
     /**
-     * @dataProvider provideClaims
-     *
      * @param array<string, mixed> $expected
      */
+    #[DataProvider('provideClaims')]
     public function testToArray(Claims $claims, array $expected): void
     {
         Assert::same($expected, $claims->toArray());

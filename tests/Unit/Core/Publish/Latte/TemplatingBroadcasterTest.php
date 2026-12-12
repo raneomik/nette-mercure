@@ -16,6 +16,7 @@ use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
 use Raneomik\NetteMercure\Exception\BroadcastException;
 use Symfony\Component\Mercure\HubInterface;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\MockHubFactory;
 
@@ -119,12 +120,11 @@ final class TemplatingBroadcasterTest extends TestCase
     }
 
     /**
-     * @dataProvider provideBroadcasts
-     *
      * @param array<string, string>|string $data
      * @param array<string, mixed> $options
      * @param array<string, mixed> $expected
      */
+    #[DataProvider('provideBroadcasts')]
     public function testBroadcast(array|string $data, array $options, ?string $template, array $expected): void
     {
         Assert::same(
@@ -177,11 +177,10 @@ final class TemplatingBroadcasterTest extends TestCase
     }
 
     /**
-     * @dataProvider provideBroadcastErrors
-     *
      * @param array<string, mixed> $options
      * @param class-string<\Throwable> $exception
      */
+    #[DataProvider('provideBroadcastErrors')]
     public function testBroadcastError(array $options, string $template, string $exception, string $message): void
     {
         Assert::exception(

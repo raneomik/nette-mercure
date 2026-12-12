@@ -14,6 +14,7 @@ use Raneomik\NetteMercure\Bridge\DI\Config\ConfigurationRegistry;
 use Raneomik\NetteMercure\Core\Subscribe\CookieAuthorization;
 use Symfony\Component\Mercure\ProtocolVersion;
 use Tester\Assert;
+use Tester\Attributes\DataProvider;
 use Tester\Environment;
 use Tester\TestCase;
 use Tests\Fixtures\Dummies\Core\DummyRequest;
@@ -114,10 +115,9 @@ final class AuthorizationTest extends TestCase
     }
 
     /**
-     * @dataProvider provideCookieParameters
-     *
      * @param array{path: string, domain: ?string, secure: bool} $expected
      */
+    #[DataProvider('provideCookieParameters')]
     public function testCookieParameters(
         string $requestUrl,
         string $publicUrl,
@@ -158,10 +158,9 @@ final class AuthorizationTest extends TestCase
     }
 
     /**
-     * @dataProvider provideExpirations
-     *
      * @param array<string, mixed> $additionalClaims
      */
+    #[DataProvider('provideExpirations')]
     public function testCookieExpiresWithTheToken(array $additionalClaims, string $expected): void
     {
         $this->authorization('/', 'http://hub.example.com', response: $response = new DummyResponse())
@@ -217,10 +216,9 @@ final class AuthorizationTest extends TestCase
     }
 
     /**
-     * @dataProvider provideInvalidCookies
-     *
      * @param class-string<\Throwable> $exception
      */
+    #[DataProvider('provideInvalidCookies')]
     public function testInvalidCookie(
         string $requestUrl,
         string $publicUrl,

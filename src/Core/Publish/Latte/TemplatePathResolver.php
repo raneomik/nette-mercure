@@ -33,7 +33,6 @@ final class TemplatePathResolver
         $templateCandidates = [];
 
         foreach ($this->findPotentialCallers() as $file) {
-
             foreach ([1, 2, 3] as $position) {
                 $this->resolvedDir = \dirname($file, $position) . '/';
                 $templateCandidates[] = $templateCandidate = $this->resolvedDir . ltrim($templatePath, '/');
