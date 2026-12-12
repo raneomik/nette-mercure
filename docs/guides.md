@@ -72,6 +72,10 @@ $this->broadcaster->broadcast(
 );
 ```
 
+Values are escaped for HTML. For JSON, start the template with `{contentType javascript}` and leave the values
+unquoted: `{"title": {$title}}` gives a valid JSON string. `{contentType}` only takes a literal type, never a variable:
+an unknown one turns escaping off.
+
 ## Send a private update
 
 Only the subscribers whose token grants the topic receive it:
@@ -226,7 +230,7 @@ es.onmessage = event => console.log(event.data);
 
 [Turbo](https://turbo.hotwired.dev) needs Mercure's `Link` header: set `autoDiscovery: true` on the hub.
 
-A template named `*.stream.latte` or `*Stream.latte` is sent as `text/vnd.turbo-stream.html`, with the `turbo-stream`
+A template named `*.stream.latte` or `*Stream.latte`, or any template given an `action`, is sent as `text/vnd.turbo-stream.html`, with the `turbo-stream`
 event type. It must have a block per [action](reference.md#raneomiknettemercurecorepublishlatteturbostreamaction) used.
 
 ```php
@@ -244,8 +248,6 @@ $this->broadcaster->broadcast(
 ```
 
 ```latte
-{contentType $contentType ?? 'text/html'}
-
 {block update}
 	<turbo-stream action="update" target="{$target ?? 'stream-container'}">
 		<template>

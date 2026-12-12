@@ -62,18 +62,20 @@ final readonly class TemplatingBroadcaster implements HubBroadcaster
             ]
             : $data;
 
-        $contentType = $this->resolveContentType($template);
         $action = $this->resolveAction($options['action'] ?? null);
         $options['rendered_data'] = $renderedData = $this->latte->renderToString(
             $options['template'] = $this->templatePathResolver->resolve($template),
             $data + [
-                'contentType' => $contentType->value,
                 'target' => $options['target'] ?? null,
             ],
             $action?->value,
         );
 
-        if (ContentType::TurboStream === $contentType) {
+        if (
+            str_ends_with($template, 'Stream.latte')
+            || str_ends_with($template, '.stream.latte')
+            || $action instanceof TurboStreamAction
+        ) {
             $options['sse_type'] = 'turbo-stream';
         }
 
@@ -101,28 +103,8 @@ final readonly class TemplatingBroadcaster implements HubBroadcaster
         }
     }
 
-    private function resolveContentType(string $template): ContentType
-    {
-        if (
-            str_ends_with($template, 'Stream.latte')
-            || str_ends_with($template, '.stream.latte')
-        ) {
-            return ContentType::TurboStream;
-        }
-
-        if (str_ends_with($template, '.json.latte')) {
-            return ContentType::Json;
-        }
-
-        return ContentType::Html;
-    }
-
     private function resolveAction(string|TurboStreamAction|null $action): ?TurboStreamAction
     {
-        return match (true) {
-            \is_string($action) => TurboStreamAction::from($action),
-            $action instanceof TurboStreamAction => $action,
-            default => null,
-        };
+        return \is_string($action) ? TurboStreamAction::from($action) : $action;
     }
 }

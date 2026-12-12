@@ -123,6 +123,17 @@ final class LocalizedBroadcasterTest extends TestCase
         Assert::same([['room/42/cs'], ['room/42/en']], array_map(static fn (Update $update): array => $update->getTopics(), $this->updates));
     }
 
+    public function testADuplicateLocaleIsRenderedOnce(): void
+    {
+        $this->broadcaster->broadcast('room/42', [
+            'player' => 'Swift Fox',
+        ], [
+            'locales' => ['cs', 'cs'],
+        ], 'localizedStream.latte');
+
+        Assert::count(1, $this->updates, 'twice would deliver it twice');
+    }
+
     public function testSingleLocaleForAPrivateMessage(): void
     {
         $this->broadcaster->broadcast('player/7', [

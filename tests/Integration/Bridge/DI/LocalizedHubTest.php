@@ -75,6 +75,8 @@ final class LocalizedHubTest extends ContainerTestCase
         Assert::type(LocalizedBroadcaster::class, $broadcasters['default']);
         Assert::notSame(LocalizedBroadcaster::class, $broadcasters['raw']::class, 'an opted-out hub is not decorated');
         Assert::type(ContributteLocaleSwitcher::class, $container->getService('mercure.localeSwitcher'));
+        // internal: the application keeps its own translator and Broadcaster
+        self::assertNotAutowired($container, [LocaleSwitcher::class, TopicLocalizer::class, LocalizedBroadcaster::class]);
 
         $translator = $container->getByType(Translator::class);
         $translator->setLocale('fr');

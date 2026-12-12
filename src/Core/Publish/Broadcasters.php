@@ -59,7 +59,7 @@ final readonly class Broadcasters implements Broadcaster, \ArrayAccess, \Iterato
         return \count($this->broadcasters);
     }
 
-    public function first(): HubBroadcaster
+    private function first(): HubBroadcaster
     {
         foreach ($this->broadcasters as $broadcaster) {
             return $broadcaster;

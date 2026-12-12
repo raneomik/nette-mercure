@@ -190,7 +190,7 @@ final class MercureExtension extends Nette\DI\CompilerExtension
             // registered now, before any beforeCompile(): nette-pwa then finds it, whatever the order of the extensions
             $this->getContainerBuilder()->addDefinition($this->prefix('topicAuthorizer'))
                 ->setType(TopicAuthorizer::class)
-                ->setCreator(AllowedTopics::class, [array_values(array_unique(array_merge(...$topics)))]);
+                ->setCreator(AllowedTopics::class, [array_merge(...$topics)]); // a duplicate is a harmless regex alternative
         }
     }
 }
