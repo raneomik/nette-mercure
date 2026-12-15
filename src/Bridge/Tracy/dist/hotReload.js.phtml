@@ -15,10 +15,17 @@
     meta.name = 'frankenphp-hot-reload:url';
     meta.content = <?= Tracy\Helpers::jsonEncode($hotReloadUrl, true) ?>;
 
+    // the Tracy bar lives in <body>: replacing it in place (Turbo, Idiomorph) detaches Tracy's layer and its next ajax
+    // panel throws; a full reload keeps the bar working (a html-reload-method meta of the page comes first and wins)
+    const method = document.createElement('meta');
+    method.name = 'frankenphp-hot-reload:html-reload-method';
+    method.content = 'reload';
+
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm';
     script.type = 'module';
 
     document.head.appendChild(meta);
+    document.head.appendChild(method);
     document.head.appendChild(script);
 })();

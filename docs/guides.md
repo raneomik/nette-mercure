@@ -387,3 +387,6 @@ runs at rendering time, in the rendering's locale. Read it from the translator.
 When FrankenPHP exposes `FRANKENPHP_HOT_RELOAD`, the Tracy bar loads the
 [hot reload](https://frankenphp.dev/docs/hot-reload/#enabling-frankenphp-hot-reload) client: nothing to add to the
 layout. It requires the `anonymous` Mercure option, as does the live part of the [Tracy panel](debugging.md).
+
+A change reloads the whole page: replacing the body in place (Turbo, Idiomorph) would detach the Tracy bar. To morph
+anyway, put `<meta name="frankenphp-hot-reload:html-reload-method" content="morph">` in your layout's `<head>`.
