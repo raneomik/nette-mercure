@@ -21,8 +21,8 @@ final class MetricsTest extends TestCase
 
         $metrics->start('test');
 
-        Assert::type('float', $currentMemory = $metrics->getMemory('test'));
-        Assert::type('float', $currentDuration = $metrics->getDuration('test'));
+        $currentMemory = $metrics->getMemory('test');
+        $currentDuration = $metrics->getDuration('test');
 
         $metrics->stop('test');
 

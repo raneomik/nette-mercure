@@ -40,18 +40,21 @@ final readonly class DummyRequest implements IRequest
     }
 
     /**
-     * @return null|array<string, mixed>|string
+     * @return ($key is null ? array<string, mixed> : mixed)
      */
-    public function getQuery(?string $key = null): array|string|null
+    public function getQuery(?string $key = null): mixed
     {
         return null === $key
             ? $this->url->getQueryParameters()
             : $this->url->getQueryParameter($key);
     }
 
-    public function getPost(?string $key = null): null
+    /**
+     * @return ($key is null ? array{} : null)
+     */
+    public function getPost(?string $key = null): ?array
     {
-        return null;
+        return null === $key ? [] : null;
     }
 
     public function getFile(string $key): null
@@ -73,7 +76,7 @@ final readonly class DummyRequest implements IRequest
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
     public function getCookies(): array
     {

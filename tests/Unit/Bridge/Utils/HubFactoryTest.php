@@ -31,13 +31,11 @@ final class HubFactoryTest extends TestCase
         $hub = $this->createHub();
 
         Assert::type(Hub::class, $hub);
-        if ($hub instanceof Hub) {
-            Assert::same('http://mercure/.well-known/mercure', $hub->getUrl());
-            Assert::same('https://example.com/.well-known/mercure', $hub->getPublicUrl());
-            Assert::same(ProtocolVersion::V1, $hub->getProtocolVersion());
-            Assert::same('static-jwt', $hub->getProvider()->getJwt());
-            Assert::type(DummyJwtFactory::class, $hub->getFactory());
-        }
+        Assert::same('http://mercure/.well-known/mercure', $hub->getUrl());
+        Assert::same('https://example.com/.well-known/mercure', $hub->getPublicUrl());
+        Assert::same(ProtocolVersion::V1, $hub->getProtocolVersion());
+        Assert::same('static-jwt', $hub->getProvider()->getJwt());
+        Assert::type(DummyJwtFactory::class, $hub->getFactory());
     }
 
     public function testFrankenPhpHubWhenMercurePublishIsAvailable(): void

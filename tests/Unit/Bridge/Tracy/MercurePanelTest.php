@@ -34,7 +34,7 @@ final class MercurePanelTest extends TestCase
     private ConfigurationRegistry $configs;
 
     /**
-     * @var array{\Closure,ConfigurationRegistry,CustomScriptsLoader}
+     * @var array{\Closure(): Broadcasters,ConfigurationRegistry,CustomScriptsLoader}
      */
     private array $params;
 
@@ -48,7 +48,7 @@ final class MercurePanelTest extends TestCase
         );
         $erroredBroadcaster = new DummyBroadcaster(
             MockHubFactory::create('http://errored.example.com', withoutJWTFactory: true),
-            static fn (): false => throw new \RuntimeException('Test exception'),
+            static fn (): never => throw new \RuntimeException('Test exception'),
         );
         $broadcasters = new Broadcasters([
             'test' => $this->broadcaster = new TraceableBroadcaster($broadcaster),
@@ -93,11 +93,11 @@ final class MercurePanelTest extends TestCase
     {
         $panel = new MercurePanel(...$this->params);
 
-        Assert::type('string', $panel->getPanel(), 'no messages');
+        $panel->getPanel(); // no messages
 
         $this->broadcaster->broadcast('test', 'Hello, Mercure!');
-        Assert::type('string', $panel->getPanel(), 'test traced data rendering');
-        Assert::type('string', $tab = $panel->getTab());
+        $panel->getPanel(); // traced data rendering
+        $tab = $panel->getTab();
         Assert::contains('<svg', $tab, 'icon must be embedded');
     }
 
@@ -110,7 +110,6 @@ final class MercurePanelTest extends TestCase
             new CustomScriptsLoader("https://hr.example.com/?topic=a&b='c'"),
         );
 
-        Assert::type('string', $panel->getTab(), 'test HR file existence');
         Assert::contains(
             'meta.content = ' . Helpers::jsonEncode("https://hr.example.com/?topic=a&b='c'"),
             $panel->getTab(),

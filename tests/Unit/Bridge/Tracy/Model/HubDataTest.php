@@ -30,7 +30,6 @@ final class HubDataTest extends TestCase
 
         $hubData = new HubData($broadcasters);
 
-        Assert::type(HubData::class, $hubData);
         Assert::falsey($hubData->count());
     }
 
@@ -66,7 +65,6 @@ final class HubDataTest extends TestCase
 
         /** @var HubDatum $hubDatum */
         foreach ($hubData as $hubDatum) {
-            Assert::type(HubDatum::class, $hubDatum);
             $totalMemory += $memory = $hubDatum->memory;
             $totalDuration += $duration = $hubDatum->duration;
             Assert::notEqual(0.0, $duration);

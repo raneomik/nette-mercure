@@ -103,8 +103,7 @@ final class MercureExtensionTest extends ContainerTestCase
         Assert::type(HubSubscriber::class, $service);
         $service = $container->getService('mercure.discovery');
         Assert::type(Discovery::class, $service);
-        $service = $container->getByType(Discovery::class);
-        Assert::type(Discovery::class, $service);
+        $container->getByType(Discovery::class);
 
         $service = $container->getService('mercure.broadcasters');
         Assert::type(Broadcasters::class, $service);
@@ -308,7 +307,8 @@ final class MercureExtensionTest extends ContainerTestCase
         };
 
         unset($_SERVER['FRANKENPHP_HOT_RELOAD']);
-        Assert::same([], $scripts($this->createContainer($neon, debug: true)));
+        $withoutEnv = $scripts($this->createContainer($neon, debug: true));
+        Assert::same([], $withoutEnv);
 
         // read at runtime: a container compiled without it follows the environment
         $_SERVER['FRANKENPHP_HOT_RELOAD'] = 'https://from-env.example.com';

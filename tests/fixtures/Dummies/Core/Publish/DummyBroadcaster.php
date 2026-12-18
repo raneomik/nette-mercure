@@ -9,14 +9,19 @@ use Symfony\Component\Mercure\HubInterface;
 
 final readonly class DummyBroadcaster implements HubBroadcaster
 {
+    /**
+     * @var \Closure(mixed...): string
+     */
     private \Closure $publisher;
 
+    /**
+     * @param callable(mixed...): string $publisher
+     */
     public function __construct(
         private HubInterface $hub,
         callable $publisher,
     ) {
-        /* @phpstan-ignore-next-line assign.propertyType */
-        $this->publisher = $publisher;
+        $this->publisher = $publisher(...);
     }
 
     public function hub(): HubInterface

@@ -13,6 +13,9 @@ use Symfony\Component\Mercure\Update;
 
 final class MockHubFactory
 {
+    /**
+     * @param null|callable(Update): string $publisher
+     */
     public static function create(
         ?string $url = null,
         ?string $jwtSecret = null,

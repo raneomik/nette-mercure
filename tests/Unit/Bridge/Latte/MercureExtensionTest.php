@@ -6,6 +6,8 @@ namespace Tests\Unit\Raneomik\NetteMercure\Bridge\Latte;
 
 require \dirname(__DIR__, 3) . '/bootstrap.php';
 
+use Raneomik\NetteMercure\Bridge\Latte\Function\Mercure;
+use Raneomik\NetteMercure\Bridge\Latte\Function\MercureJWTToken;
 use Raneomik\NetteMercure\Bridge\Latte\MercureExtension;
 use Raneomik\NetteMercure\Core\Publish\Broadcasters;
 use Raneomik\NetteMercure\Core\Publish\PlainBroadcaster;
@@ -152,7 +154,7 @@ final class MercureExtensionTest extends TestCase
     {
         $mercure = $this->function('mercure');
 
-        Assert::exception(static fn () => $mercure($topics, $hub), InvalidArgumentException::class, $message);
+        Assert::exception(static fn (): string => $mercure($topics, $hub), InvalidArgumentException::class, $message);
     }
 
     /**
@@ -209,12 +211,9 @@ final class MercureExtensionTest extends TestCase
         );
     }
 
-    private function function(string $name): callable
+    private function function(string $name): Mercure|MercureJWTToken
     {
-        $function = self::$extension->getFunctions()[$name];
-        Assert::type('callable', $function);
-
-        return $function;
+        return self::$extension->getFunctions()[$name];
     }
 }
 

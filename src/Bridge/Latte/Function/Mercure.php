@@ -19,6 +19,9 @@ final readonly class Mercure
 {
     private Broadcasters $broadcasters;
 
+    /**
+     * @param \Closure(): Broadcasters $broadcastersLoader
+     */
     private function __construct(
         private \Closure $broadcastersLoader,
         private ?TopicLocalizer $topicLocalizer = null,
@@ -48,6 +51,9 @@ final readonly class Mercure
         );
     }
 
+    /**
+     * @param \Closure(): Broadcasters $broadcastersLoader
+     */
     public static function build(\Closure $broadcastersLoader, ?TopicLocalizer $topicLocalizer = null): self
     {
         return new self($broadcastersLoader, $topicLocalizer);

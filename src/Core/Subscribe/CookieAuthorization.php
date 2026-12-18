@@ -66,13 +66,7 @@ final readonly class CookieAuthorization implements Authorization
     {
         $hubConfig = $this->config->getConfiguration($hub);
 
-        /** @var array{
-         * scheme?: string,
-         * host?: string,
-         * port?: int,
-         * path?: string,
-         * } $urlComponents */
-        $urlComponents = parse_url($hubConfig->publicUrl);
+        $urlComponents = parse_url($hubConfig->publicUrl) ?: [];
         $secure = 'http' !== strtolower($urlComponents['scheme'] ?? 'https');
 
         return [

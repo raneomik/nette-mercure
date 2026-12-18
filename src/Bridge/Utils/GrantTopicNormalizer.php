@@ -34,7 +34,7 @@ final class GrantTopicNormalizer
         }
 
         if (array_is_list($topics)) {
-            /** @var string[] $topics */
+            /** @var non-empty-list<string> $topics */
             return [
                 'exact' => $topics,
             ];
@@ -46,7 +46,7 @@ final class GrantTopicNormalizer
             }
         }
 
-        /** @var array<string, string|string[]> $topics */
+        /** @var non-empty-array<string, string|string[]> $topics */
         return $topics;
     }
 
@@ -91,18 +91,18 @@ final class GrantTopicNormalizer
 
         if (! array_is_list($grants)) {
             // a matcher-type map (e.g. ["urlpattern" => [...]]): the topics of one implicit "subscribe" grant.
-            /** @var array<string, string|string[]> $grants */
+            /** @var non-empty-array<string, string|string[]> $grants */
             return [new Grant([Grant::ACTION_SUBSCRIBE], $grants)];
         }
 
         $first = reset($grants);
         if ($first instanceof Grant) {
-            /** @var Grant[] $grants */
+            /** @var list<Grant> $grants */
             return $grants;
         }
 
         if (\is_string($first)) {
-            /** @var string[] $grants */
+            /** @var list<string> $grants */
             return [new Grant([Grant::ACTION_SUBSCRIBE], $grants)];
         }
 

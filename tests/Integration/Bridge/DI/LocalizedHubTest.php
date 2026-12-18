@@ -95,7 +95,7 @@ final class LocalizedHubTest extends ContainerTestCase
             ],
             array_map(static fn (Update $update): array => [
                 $update->getTopics(),
-                trim(preg_replace('~</?(turbo-stream|template)[^>]*>~', '', $update->getData()) ?? ''),
+                trim(preg_replace('~</?(turbo-stream|template)[^>]*>~', '', $update->getData())),
             ], $this->updates),
         );
         Assert::same('fr', $translator->getLocale(), 'the request locale is restored');
@@ -153,7 +153,7 @@ final class LocalizedHubTest extends ContainerTestCase
 
         $localized = $broadcasters['default'];
         Assert::type(LocalizedBroadcaster::class, $localized);
-        Assert::type(TraceableBroadcaster::class, $localized instanceof LocalizedBroadcaster ? $localized->decorated() : null);
+        Assert::type(TraceableBroadcaster::class, $localized->decorated());
 
         $broadcasters->broadcast('room/42', [
             'player' => 'Swift Fox',

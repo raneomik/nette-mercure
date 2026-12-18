@@ -66,18 +66,19 @@ final class SubscriberTest extends TestCase
             'test' => new Configuration('test', 'https://hub', 'https://hub', ['*'], ['*']),
         ]));
 
+        parse_str('topics[actions][]=publish', $query);
+        $subscriber->subscribe($query['topics']);
+
+        Assert::count(1, $provider->grants);
+        Assert::same([Grant::ACTION_SUBSCRIBE], $provider->grants[0]->actions);
+
+        $provider->grants = null;
         parse_str('topics[0][actions][]=publish&topics[0][topics][]=*', $query);
         Assert::exception(
             static fn (): SubscriptionData => $subscriber->subscribe($query['topics']),
             InvalidArgumentException::class,
         );
         Assert::null($provider->grants, 'no token for a Grant-shaped request');
-
-        parse_str('topics[actions][]=publish', $query);
-        $subscriber->subscribe($query['topics']);
-
-        Assert::count(1, $provider->grants);
-        Assert::same([Grant::ACTION_SUBSCRIBE], $provider->grants[0]->actions);
     }
 
     public function testSubscribeUrl(): void

@@ -32,6 +32,9 @@ final class MercurePanel implements IBarPanel
      */
     private ?HubData $hubData = null;
 
+    /**
+     * @param \Closure(): Broadcasters $broadcastersLoader
+     */
     public function __construct(
         private readonly \Closure $broadcastersLoader,
         private readonly ConfigurationRegistry $hubsConfig,
