@@ -38,7 +38,7 @@ final readonly class MercureHubsDefiner
     /**
      * @param array<string, ServiceDefinition> $broadcasterDefinitions
      */
-    public function postLoad(array $broadcasterDefinitions): void
+    public function define(array $broadcasterDefinitions): void
     {
         $this->builder->addDefinition($this->extension->prefix('symfony.hub.registry'))
             ->setType(HubRegistry::class)
@@ -51,7 +51,7 @@ final readonly class MercureHubsDefiner
 
         $this->builder->addDefinition($this->extension->prefix('symfony.links.headerSerializer'))
             ->setType(HttpHeaderSerializer::class)
-            ->setCreator(HttpHeaderSerializer::class, [])
+            ->setCreator(HttpHeaderSerializer::class)
             ->setAutowired(false)
         ;
     }

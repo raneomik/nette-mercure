@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Raneomik\NetteMercure\Bridge\DI;
 
+use Nette;
+use Nette\DI\Attributes\Hook;
 use Nette\DI\CompilerExtension;
+use Nette\DI\ContainerBuilder;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
 use Nette\DI\InvalidConfigurationException;
+use Nette\DI\Phase;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Raneomik\NetteMercure\Bridge\DI\Config\Configuration;
@@ -72,7 +76,11 @@ final class MercureExtension extends CompilerExtension
             : $val);
     }
 
-    public function beforeCompile(): void
+    /**
+     * Unconditional services: one Symfony hub per configuration, and their configurations.
+     */
+    #[Hook(Phase::Register)]
+    public function registerHubs(ContainerBuilder $builder): void
     {
         // here, once every extension and the services section are loaded: a TopicAuthorizer declared twice is never ignored
         if ($this->getContainerBuilder()->hasDefinition($this->prefix('topicAuthorizer'))
@@ -85,24 +93,12 @@ final class MercureExtension extends CompilerExtension
             ));
         }
 
-        $broadcastersLoader = new BroadcastersDefiner($this);
+        $mercureHubsLoader = new MercureHubsDefiner($this);
 
-        $builder = $this->getContainerBuilder();
-
-        /** @var false|ServiceDefinition $latteDefinition */
-        $latteDefinition = $builder->hasDefinition('latte.latteFactory')
-            ? $builder->getDefinition('latte.latteFactory')
-                ->getResultDefinition() // @phpstan-ignore method.notFound
-            : false;
-
-        $localeSwitcher = (new LocalizationDefiner($this))->define();
-        $topicLocalizer = null === $localeSwitcher ? null : '@' . $this->prefix('topicLocalizer');
-
-        $debug = false;
+        $hubDefinitions = [];
         $configDefinitions = [];
-        $broadcasterDefinitions = [];
         foreach ((array) $this->getConfig() as $hubName => $config) {
-            $config->debugger ??= ! empty($builder->parameters['debugMode']);
+            $hubDefinitions[$hubName] = $mercureHubsLoader->hubDefinition($config, $hubName);
             $configDefinitions[$hubName] = new Statement(
                 Configuration::class,
                 [
@@ -118,11 +114,9 @@ final class MercureExtension extends CompilerExtension
                     $config->localized,
                 ]
             );
-
-            $broadcasterDefinitions[$hubName] = $broadcastersLoader->broadcasterDefinition($config, $hubName, $latteDefinition, $localeSwitcher);
-
-            $debug = $debug || $config->debugger;
         }
+
+        $mercureHubsLoader->define($hubDefinitions);
 
         $builder->addDefinition($this->prefix('hubsConfiguration'))
             ->setType(ConfigurationRegistry::class)
@@ -132,27 +126,39 @@ final class MercureExtension extends CompilerExtension
             ->setAutowired(false)
         ;
 
-        $subscribersDefiner = new SubscribersDefiner($this);
-        $subscribersDefiner->defineSubscriptionComponents();
+        $topics = array_filter(array_column((array) $this->getConfig(), 'topics'), is_array(...));
+        if ([] !== $topics) {
+            // registered unconditionally: nette-pwa then finds it, whatever the order of the extensions
+            $builder->addDefinition($this->prefix('topicAuthorizer'))
+                ->setType(TopicAuthorizer::class)
+                ->setCreator(AllowedTopics::class, [array_merge(...$topics)]); // a duplicate is a harmless regex alternative
+        }
+    }
 
-        $broadcastersLoader->postLoad($broadcasterDefinitions);
+    /**
+     * Services depending on what the application provides: translator, Latte, nette/application, Tracy.
+     */
+    #[Hook(Phase::Discover)]
+    public function discoverIntegrations(ContainerBuilder $builder): void
+    {
+        $broadcastersLoader = new BroadcastersDefiner($this);
+        $latteDefinition = $this->latteDefinition($builder);
+        $localeSwitcher = (new LocalizationDefiner($this))->define();
 
-        if (false !== $latteDefinition) {
-            $latteDefinition
-                ->addSetup('addExtension', [
-                    new Statement(LatteMercureExtension::class, [
-                        '@' . $this->prefix('jwtProvider'),
-                        $builder::literal('fn() => $this->getService(?)', [
-                            $this->prefix('broadcasters'),
-                        ]),
-                        $topicLocalizer,
-                    ]),
-                ])
-            ;
+        $debug = false;
+        $broadcasterDefinitions = [];
+        foreach ((array) $this->getConfig() as $hubName => $config) {
+            $config->debugger ??= ! empty($builder->parameters['debugMode']);
+            $broadcasterDefinitions[$hubName] = $broadcastersLoader->broadcasterDefinition($config, $hubName, $latteDefinition, $localeSwitcher);
+            $debug = $debug || $config->debugger;
         }
 
+        $broadcastersLoader->postDefineLoad($broadcasterDefinitions);
+
+        (new SubscribersDefiner($this))->defineSubscriptionComponents();
+
         if ($debug && $builder->hasDefinition('tracy.bar')) {
-            $panelDef = $builder->addDefinition($this->prefix('tracy.panel'))
+            $builder->addDefinition($this->prefix('tracy.panel'))
                 ->setCreator(MercurePanel::class, [
                     $builder::literal('fn() => $this->getService(?)', [
                         $this->prefix('broadcasters'),
@@ -164,35 +170,68 @@ final class MercureExtension extends CompilerExtension
                 ])
                 ->setAutowired(false)
             ;
+        }
+    }
 
+    /**
+     * Hooks into the application's own services.
+     */
+    #[Hook(Phase::Modify)]
+    public function modifyIntegrations(ContainerBuilder $builder): void
+    {
+        // here, once every extension and the services section are registered: a TopicAuthorizer declared twice is never ignored
+        if ($builder->hasDefinition($this->prefix('topicAuthorizer'))
+            && 1 < \count($builder->findByType(TopicAuthorizer::class))
+        ) {
+            throw new Nette\DI\InvalidConfigurationException(\sprintf(
+                "'%s: topics' declares a %s, but there is another one (yours, or 'pwa: push: topics'): keep one.",
+                $this->name,
+                TopicAuthorizer::class,
+            ));
+        }
+
+        $latteDefinition = $this->latteDefinition($builder);
+        if (false !== $latteDefinition) {
+            $latteDefinition
+                ->addSetup('addExtension', [
+                    new Statement(LatteMercureExtension::class, [
+                        '@' . $this->prefix('jwtProvider'),
+                        $builder::literal('fn() => $this->getService(?)', [
+                            $this->prefix('broadcasters'),
+                        ]),
+                        $builder->hasDefinition($topicLocalizer = $this->prefix('topicLocalizer')) ? '@' . $topicLocalizer : null,
+                    ]),
+                ])
+            ;
+        }
+
+        if ($builder->hasDefinition($discovery = $this->prefix('discovery'))) {
+            $builder->getDefinition('application.application')
+                // @phpstan-ignore-next-line
+                ->addSetup('?->onRequest[] = fn() => ?->addLinkFromCurrentRequest()', [
+                    '@self',
+                    '@' . $discovery,
+                ])
+            ;
+        }
+
+        if ($builder->hasDefinition($panel = $this->prefix('tracy.panel'))) {
             $builder->getDefinition('tracy.bar')
                 // @phpstan-ignore-next-line
                 ->addSetup('?->addPanel(?, ?)', [
                     '@self',
-                    $panelDef,
+                    '@' . $panel,
                     'mercure',
                 ])
             ;
         }
     }
 
-    public function loadConfiguration(): void
+    private function latteDefinition(ContainerBuilder $builder): false|ServiceDefinition
     {
-        $mercureHubsLoader = new MercureHubsDefiner($this);
-
-        $hubDefinitions = [];
-        foreach ((array) $this->getConfig() as $name => $config) {
-            $hubDefinitions[$name] = $mercureHubsLoader->hubDefinition($config, $name);
-        }
-
-        $mercureHubsLoader->postLoad($hubDefinitions);
-
-        $topics = array_filter(array_column((array) $this->getConfig(), 'topics'), is_array(...));
-        if ([] !== $topics) {
-            // registered now, before any beforeCompile(): nette-pwa then finds it, whatever the order of the extensions
-            $this->getContainerBuilder()->addDefinition($this->prefix('topicAuthorizer'))
-                ->setType(TopicAuthorizer::class)
-                ->setCreator(AllowedTopics::class, [array_merge(...$topics)]); // a duplicate is a harmless regex alternative
-        }
+        return $builder->hasDefinition('latte.latteFactory')
+            ? $builder->getDefinition('latte.latteFactory')
+                ->getResultDefinition() // @phpstan-ignore method.notFound
+            : false;
     }
 }
