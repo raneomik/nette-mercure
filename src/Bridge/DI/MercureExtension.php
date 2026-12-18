@@ -6,9 +6,11 @@ namespace Raneomik\NetteMercure\Bridge\DI;
 
 use Nette;
 use Nette\DI\Attributes\Hook;
+use Nette\DI\CompilerExtension;
 use Nette\DI\ContainerBuilder;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\Definitions\Statement;
+use Nette\DI\InvalidConfigurationException;
 use Nette\DI\Phase;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
